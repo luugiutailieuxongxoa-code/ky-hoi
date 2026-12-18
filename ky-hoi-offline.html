@@ -1,0 +1,1980 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kỳ Hội — Quản lý giải cờ (Bản chạy độc lập)</title>
+  <style>
+    :root {
+      --bg: #f6f4ed;
+      --surface: #ffffff;
+      --surface-soft: #faf9f5;
+      --ink: #1a2420;
+      --muted: #5f6c65;
+      --line: #dcd8ca;
+      --green: #2c5745;
+      --green-dark: #214335;
+      --green-soft: #e9f1ec;
+      --danger: #b43c32;
+      --danger-soft: #fdf0ef;
+      --radius: 10px;
+      --shadow: 0 2px 10px rgba(24, 36, 31, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--ink); background: var(--bg); line-height: 1.45; }
+    header.topbar { position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,0.95); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); padding: 12px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon { width: 38px; height: 38px; border-radius: 9px; background: var(--green); color: #f4ebd8; display: grid; place-items: center; font-size: 20px; font-weight: 700; }
+    .brand h1 { margin: 0; font-size: 18px; line-height: 1.2; }
+    .brand p { margin: 0; font-size: 12px; color: var(--muted); }
+    .topbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .container { max-width: 1220px; margin: 0 auto; padding: 20px 16px 48px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; margin-bottom: 16px; }
+    .card h2 { margin: 0 0 12px; font-size: 17px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .card h3 { margin: 0 0 8px; font-size: 15px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--green-soft); color: var(--green-dark); }
+    .badge-warn { background: #fbf4e4; color: #8c651c; }
+    .badge-danger { background: var(--danger-soft); color: var(--danger); }
+    button, .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 8px 13px; border-radius: 8px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; transition: background 0.15s, border-color 0.15s; }
+    button:hover, .btn:hover { background: var(--surface-soft); border-color: #c5c0ae; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--green); border-color: var(--green); color: #fff; }
+    .btn-primary:hover { background: var(--green-dark); border-color: var(--green-dark); }
+    .btn-danger { color: var(--danger); border-color: #e6bdb9; background: var(--danger-soft); }
+    .btn-danger:hover { background: #f9dfdd; }
+    .btn-sm { padding: 5px 9px; font-size: 12px; }
+    input, select, textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--ink); font: inherit; font-size: 13px; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px rgba(44,87,69,0.12); }
+    label.field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .grid { display: grid; gap: 12px; }
+    .grid-2 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+    .grid-4 { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+    .tab-btn { background: transparent; border-color: transparent; color: var(--muted); }
+    .tab-btn.active { background: var(--green); border-color: var(--green); color: #fff; }
+    .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .stat { background: var(--surface-soft); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+    .stat strong { display: block; font-size: 22px; color: var(--green-dark); }
+    .stat span { font-size: 12px; color: var(--muted); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 7px 9px; border: 1px solid #d5d9d2; text-align: left; vertical-align: middle; }
+    th { background: #294a39; color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; text-align: center; }
+    tbody tr:nth-child(even) td { background: #f4f7f4; }
+    tbody tr:hover td { background: #eaf1ec; }
+    td.num { text-align: center; white-space: nowrap; }
+    tr.team-banner td { background: #dfeae3 !important; color: #1f3d2f; font-weight: 700; padding: 7px 10px; }
+    .result-group { display: inline-flex; flex-wrap: wrap; gap: 3px; justify-content: center; }
+    .res-btn { padding: 3px 6px; font-size: 11px; min-width: 32px; border-radius: 5px; }
+    .res-btn.selected { background: var(--green); border-color: var(--green); color: #fff; }
+    .alert { padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .alert-ok { background: var(--green-soft); color: var(--green-dark); border: 1px solid #c3dccd; }
+    .alert-err { background: var(--danger-soft); color: var(--danger); border: 1px solid #ecc1bd; }
+    .alert-update { background: #fff8e6; color: #6e4e0e; border: 1px solid #e7cf8e; flex-wrap: wrap; }
+    .tournament-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+    .tournament-item { border: 1px solid var(--line); border-radius: 9px; padding: 14px; background: var(--surface-soft); display: flex; flex-direction: column; gap: 8px; }
+    .tournament-item h3 { margin: 0; font-size: 16px; }
+    .row-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .checkbox-inline { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--ink); cursor: pointer; }
+    .checkbox-inline input { width: auto; }
+    .tb-list { display: grid; gap: 6px; margin-top: 6px; }
+    .tb-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface-soft); }
+    .legend { margin-top: 12px; padding: 10px 12px; background: var(--surface-soft); border: 1px solid var(--line); border-radius: 8px; font-size: 12px; color: var(--muted); }
+    .legend div { margin: 2px 0; }
+    .slip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+    .slip { border: 1px dashed #9ca8a1; border-radius: 8px; padding: 12px; background: #fff; font-size: 13px; display: grid; gap: 5px; }
+    .piece-wrap { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; }
+    .piece-svg { width: 22px; height: 22px; flex: 0 0 22px; display: inline-block; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.18)); }
+    th .piece-svg { width: 20px; height: 20px; flex: 0 0 20px; }
+    .print-sign { display: none; margin-top: 28px; text-align: right; }
+    .print-sign-box { display: inline-block; min-width: 220px; text-align: center; }
+    .print-sign-title { font-weight: 700; text-transform: uppercase; font-size: 13px; color: #1f3d2f; }
+    .print-sign-name { margin-top: 56px; font-weight: 700; font-size: 14px; }
+    @media print {
+      header.topbar, .tabs, .no-print { display: none !important; }
+      body { background: #fff; }
+      .card { box-shadow: none; border: none; padding: 0; }
+      .container { max-width: 100%; padding: 0; }
+      .print-sign { display: block !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">♞</div>
+      <div>
+        <h1>Kỳ Hội — Quản lý giải cờ</h1>
+        <p>Bản độc lập 1 file HTML · Chạy offline · Xuất Excel đóng khung chuẩn · Hỗ trợ Thụy Sĩ đồng đội</p>
+      </div>
+    </div>
+    <div class="topbar-actions no-print" id="topbar-actions"></div>
+  </header>
+
+  <main class="container">
+    <div id="update-banner" class="no-print"></div>
+    <div id="flash"></div>
+    <div id="app"></div>
+  </main>
+
+  <script>
+    "use strict";
+
+    // ===================== STORAGE & CONSTANTS =====================
+    const APP_VERSION = "1.0.0";
+    const UPDATE_GITHUB = {
+      user: "luugiutailieuxongxoa-code",
+      repo: "ky-hoi",
+      branch: "main",
+    };
+    const STORAGE_KEY = "ky_hoi_offline_tournaments_v1";
+    const POINT_SYSTEMS = {
+      standard: { label: "Thắng 1 · Hòa 0,5 · Thua 0", win: 1, draw: 0.5 },
+      "win-2-draw-1": { label: "Thắng 2 · Hòa 1 · Thua 0", win: 2, draw: 1 },
+      "win-3-draw-1": { label: "Thắng 3 · Hòa 1 · Thua 0", win: 3, draw: 1 },
+    };
+    const TIEBREAKS = [
+      { key: "buchholz", label: "Hệ số Buchholz [BH]", desc: "Hệ số Buchholz (tổng điểm các đối thủ đã gặp)" },
+      { key: "directEncounter", label: "Đối kháng trực tiếp [DE]", desc: "Đối kháng trực tiếp (kết quả giữa các kỳ thủ cùng nhóm điểm)" },
+      { key: "buchholzCut1", label: "Hệ số Buchholz −1 [BH-1]", desc: "Hệ số Buchholz trừ 1 (bỏ đối thủ thấp điểm nhất)" },
+      { key: "wins", label: "Số ván thắng [WIN]", desc: "Số ván thắng (WIN)" },
+      { key: "blackWins", label: "Số ván thắng đi hậu [BWG]", desc: "Số ván thắng đi hậu / cầm Đen (BWG)" },
+      { key: "blackGames", label: "Số ván đi hậu [Most Black]", desc: "Số ván đi hậu / cầm Đen (Most Black)" },
+      { key: "sonnebornBerger", label: "Hệ số Sonneborn-Berger [SB]", desc: "Hệ số Sonneborn-Berger (SB)" },
+      { key: "progressive", label: "Hệ số lũy tiến [Progressive]", desc: "Hệ số lũy tiến (Progressive)" },
+    ];
+    const DEFAULT_TIEBREAK_ORDER = ["buchholz", "directEncounter", "wins", "blackWins", "blackGames"];
+    const RESULT_OPTIONS = [
+      { value: "1-0", label: "1-0" },
+      { value: "1/2", label: "½-½" },
+      { value: "0-1", label: "0-1" },
+      { value: "black-forfeit", label: "+:-" },
+      { value: "white-forfeit", label: "-:+" },
+      { value: "absent", label: "0-0" },
+    ];
+
+    const state = {
+      tournaments: [],
+      activeId: null,
+      tab: "players",
+      selectedRound: 0,
+      tbDraft: null,
+      editRound: null,
+      updateInfo: null, // { version, notes, downloadUrl, updatedAt }
+      flash: null,
+    };
+
+    function renderUpdateBanner() {
+      const el = document.getElementById("update-banner");
+      if (!el) return;
+      const u = state.updateInfo;
+      if (!u) { el.innerHTML = ""; return; }
+      el.innerHTML = `<div class="alert alert-update">
+        <div>
+          <strong>🔔 Đã có bản cập nhật mới v${esc(u.version)}</strong> (đang dùng v${esc(APP_VERSION)})${u.updatedAt ? ` · ${esc(u.updatedAt)}` : ""}
+          ${u.notes ? `<div style="font-size:12px;margin-top:2px;">${esc(u.notes)}</div>` : ""}
+          <div style="font-size:11px;margin-top:2px;opacity:0.85;">Nếu đã cài bằng bộ cài Windows, bạn chỉ cần đóng và mở lại biểu tượng Kỳ Hội trên Desktop để tự cập nhật.</div>
+        </div>
+        <div class="row-actions">
+          <button class="btn-primary btn-sm" onclick="downloadLatestHtml()">⬇ Tải bản mới (.html)</button>
+          <button class="btn-sm" onclick="state.updateInfo=null; renderUpdateBanner();">Để sau</button>
+        </div>
+      </div>`;
+    }
+
+    async function checkForUpdates(manual = false) {
+      const base = `https://raw.githubusercontent.com/${UPDATE_GITHUB.user}/${UPDATE_GITHUB.repo}/${UPDATE_GITHUB.branch}`;
+      try {
+        const res = await fetch(`${base}/version.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) {
+          if (manual) setFlash(`Chưa tìm thấy nguồn cập nhật trên GitHub (${UPDATE_GITHUB.user}/${UPDATE_GITHUB.repo}). Hãy đảm bảo đã tạo repo Public tên "${UPDATE_GITHUB.repo}" và đẩy file version.json lên nhánh ${UPDATE_GITHUB.branch}.`, "err");
+          return;
+        }
+        const remote = await res.json();
+        if (remote && remote.version && remote.version !== APP_VERSION) {
+          const fileName = remote.file || "ky-hoi-offline.html";
+          state.updateInfo = {
+            version: String(remote.version),
+            notes: String(remote.notes || ""),
+            updatedAt: String(remote.updatedAt || ""),
+            downloadUrl: `${base}/${fileName}?t=${Date.now()}`,
+            fileName,
+          };
+          renderUpdateBanner();
+          if (manual) setFlash(`Phát hiện bản mới v${remote.version}!`);
+        } else {
+          state.updateInfo = null;
+          renderUpdateBanner();
+          if (manual) setFlash(`Bạn đang dùng phiên bản mới nhất (v${APP_VERSION}).`);
+        }
+      } catch {
+        if (manual) setFlash("Không thể kết nối GitHub để kiểm tra cập nhật (máy đang offline hoặc mạng bị chặn).", "err");
+      }
+    }
+
+    async function downloadLatestHtml() {
+      const u = state.updateInfo;
+      if (!u) return;
+      try {
+        const res = await fetch(u.downloadUrl, { cache: "no-store" });
+        if (!res.ok) throw new Error("Không tải được file cập nhật.");
+        const html = await res.text();
+        if (!html.toLowerCase().includes("<!doctype html>")) throw new Error("File tải về không hợp lệ.");
+        downloadBlob(u.fileName || "ky-hoi-offline.html", html, "text/html;charset=utf-8");
+        setFlash(`Đã tải xong ${u.fileName || "ky-hoi-offline.html"} (v${u.version}). Hãy mở file mới tải để dùng!`);
+      } catch (err) {
+        setFlash(err.message || "Lỗi khi tải bản cập nhật.", "err");
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) state.tournaments = parsed;
+        }
+      } catch (e) { console.error(e); }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.tournaments)); }
+      catch { setFlash("Không thể lưu vào trình duyệt (bộ nhớ đầy hoặc chế độ ẩn danh).", "err"); }
+    }
+
+    function setFlash(msg, type = "ok") {
+      state.flash = msg ? { msg, type } : null;
+      renderFlash();
+    }
+
+    function activeTournament() {
+      return state.tournaments.find((t) => t.id === state.activeId) || null;
+    }
+
+    function esc(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    const PIECE_WHITE_SVG = `<svg class="piece-svg" viewBox="0 0 36 36" aria-label="Đi tiên (Tướng trắng)">
+      <defs><radialGradient id="pw" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#efe8d5"/></radialGradient></defs>
+      <circle cx="18" cy="18" r="16.5" fill="url(#pw)" stroke="#232c27" stroke-width="2"/>
+      <circle cx="18" cy="18" r="13.5" fill="none" stroke="#8b2c26" stroke-width="1"/>
+      <text x="18" y="24" text-anchor="middle" font-family="'Noto Serif','Times New Roman',SimSun,serif" font-size="18" font-weight="700" fill="#1d2420">帥</text>
+    </svg>`;
+
+    const PIECE_BLACK_SVG = `<svg class="piece-svg" viewBox="0 0 36 36" aria-label="Đi hậu (Tướng đen)">
+      <defs><radialGradient id="pb" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#3a423e"/><stop offset="100%" stop-color="#121715"/></radialGradient></defs>
+      <circle cx="18" cy="18" r="16.5" fill="url(#pb)" stroke="#0d110f" stroke-width="2"/>
+      <circle cx="18" cy="18" r="13.5" fill="none" stroke="#d8d2c2" stroke-width="1"/>
+      <text x="18" y="24" text-anchor="middle" font-family="'Noto Serif','Times New Roman',SimSun,serif" font-size="18" font-weight="700" fill="#ffffff">將</text>
+    </svg>`;
+
+    function fmtHalf(v) {
+      const n = Math.round((Number(v) || 0) * 100) / 100;
+      const w = Math.trunc(n);
+      if (Math.abs(Math.abs(n - w) - 0.5) < 1e-6) return w === 0 ? "½" : `${w}½`;
+      return Number.isInteger(n) ? String(n) : String(n).replace(".", ",");
+    }
+
+    function systemLabel(t) {
+      if (t.system === "swiss-team") return "Hệ Thụy Sĩ đồng đội";
+      if (t.system === "swiss-individual-team") return "Hệ Thụy Sĩ cá nhân (tính hạng đồng đội)";
+      if (t.type === "rr2") return "Vòng tròn kép";
+      if (t.type === "rr") return "Vòng tròn đơn";
+      return "Hệ Thụy Sĩ cá nhân";
+    }
+
+    function initTbDraft(t) {
+      const cur = t?.settings?.tieBreakOrder?.length ? t.settings.tieBreakOrder : DEFAULT_TIEBREAK_ORDER;
+      const enabled = new Set(cur);
+      const list = cur.filter((k) => TIEBREAKS.some((x) => x.key === k)).map((k) => ({ key: k, enabled: true }));
+      for (const tb of TIEBREAKS) {
+        if (!enabled.has(tb.key)) list.push({ key: tb.key, enabled: false });
+      }
+      state.tbDraft = list;
+    }
+
+    // ===================== ENGINE: SCORING & TIEBREAKS =====================
+    function resultPoints(result, pointSystem = "standard", forfeitWinPoints = 0.5) {
+      const ps = POINT_SYSTEMS[pointSystem] || POINT_SYSTEMS.standard;
+      switch (result) {
+        case "1-0": return [ps.win, 0];
+        case "black-forfeit": return [forfeitWinPoints, 0];
+        case "bye": return [ps.win, 0];
+        case "0-1": return [0, ps.win];
+        case "white-forfeit": return [0, forfeitWinPoints];
+        case "1/2": return [ps.draw, ps.draw];
+        case "half-bye": return [ps.draw, 0];
+        case "absent": return [0, 0];
+        default: return [0, 0];
+      }
+    }
+
+    function resultLabel(result) {
+      switch (result) {
+        case "1-0": return "1 - 0";
+        case "0-1": return "0 - 1";
+        case "1/2": return "½ - ½";
+        case "black-forfeit": return "+ - -";
+        case "white-forfeit": return "- - +";
+        case "absent": return "0 - 0";
+        case "bye": return "1 - 0 (Bye)";
+        case "half-bye": return "½ (Bye)";
+        default: return "";
+      }
+    }
+
+    const sum = (xs) => xs.reduce((a, b) => a + b, 0);
+
+    function gamesOf(playerId, rounds, pointSystem, forfeitWinPoints) {
+      const games = [];
+      for (const round of rounds) {
+        for (const p of round.pairings) {
+          if (!p.result) continue;
+          const [w, b] = resultPoints(p.result, pointSystem, forfeitWinPoints);
+          const played = p.black !== null && p.result !== "absent" && p.result !== "white-forfeit" && p.result !== "black-forfeit";
+          if (p.white === playerId) {
+            games.push({ round: round.number, opponent: p.black, score: w, played, won: p.black !== null && (p.result === "1-0" || p.result === "black-forfeit"), color: "W" });
+          } else if (p.black === playerId) {
+            games.push({ round: round.number, opponent: p.white, score: b, played, won: p.result === "0-1" || p.result === "white-forfeit", color: "B" });
+          }
+        }
+      }
+      return games.sort((a, b) => a.round - b.round);
+    }
+
+    function pointsBeforeEachRound(players, rounds, pointSystem, forfeitWinPoints) {
+      const pts = new Map(players.map((p) => [p.id, 0]));
+      const snapshots = new Map();
+      for (const r of [...rounds].sort((a, b) => a.number - b.number)) {
+        snapshots.set(r.number, new Map(pts));
+        for (const p of r.pairings) {
+          if (!p.result) continue;
+          const [w, b] = resultPoints(p.result, pointSystem, forfeitWinPoints);
+          pts.set(p.white, (pts.get(p.white) || 0) + w);
+          if (p.black !== null) pts.set(p.black, (pts.get(p.black) || 0) + b);
+        }
+      }
+      return snapshots;
+    }
+
+    function computeStandings(tournament) {
+      const { players, rounds } = tournament;
+      const pointSystem = tournament.settings?.pointSystem || "standard";
+      const forfeitWinPoints = tournament.settings?.forfeitWinPoints ?? 0.5;
+      const order = tournament.settings?.tieBreakOrder?.length ? tournament.settings.tieBreakOrder : DEFAULT_TIEBREAK_ORDER;
+
+      const games = new Map(players.map((p) => [p.id, gamesOf(p.id, rounds, pointSystem, forfeitWinPoints)]));
+      const points = new Map(players.map((p) => [p.id, sum(games.get(p.id).map((g) => g.score))]));
+      const oppScores = (id) => games.get(id).map((g) => (g.played && g.opponent !== null ? (points.get(g.opponent) ?? 0) : (points.get(id) ?? 0)));
+
+      const tb = (key, p) => {
+        const gs = games.get(p.id);
+        switch (key) {
+          case "buchholz": return sum(oppScores(p.id));
+          case "buchholzCut1": {
+            const s = [...oppScores(p.id)].sort((a, b) => a - b);
+            return sum(s.slice(1));
+          }
+          case "sonnebornBerger":
+            return sum(gs.filter((g) => g.played && g.opponent !== null).map((g) => (g.won ? 1 : g.score > 0 ? 0.5 : 0) * (points.get(g.opponent) ?? 0)));
+          case "progressive": { let run = 0; return sum(gs.map((g) => (run += g.score))); }
+          case "wins": return gs.filter((g) => g.won).length;
+          case "blackWins": return gs.filter((g) => g.played && g.color === "B" && g.won).length;
+          case "blackGames": return gs.filter((g) => g.played && g.color === "B").length;
+          case "directEncounter": return 0;
+          default: return 0;
+        }
+      };
+
+      const rows = players.map((player) => ({
+        player,
+        points: points.get(player.id) || 0,
+        tiebreaks: Object.fromEntries(order.map((k) => [k, tb(k, player)])),
+      }));
+
+      const splitByScore = (items, fn) => {
+        const groups = new Map();
+        for (const item of items) {
+          const val = Math.round(fn(item) * 10000) / 10000;
+          if (!groups.has(val)) groups.set(val, []);
+          groups.get(val).push(item);
+        }
+        return [...groups.entries()].sort(([a], [b]) => b - a).map(([, g]) => g);
+      };
+
+      let groups = splitByScore(rows, (r) => r.points);
+      for (const key of order) {
+        const next = [];
+        for (const group of groups) {
+          if (group.length < 2) { next.push(group); continue; }
+          if (key === "directEncounter") {
+            const ids = new Set(group.map((r) => r.player.id));
+            for (const row of group) {
+              row.tiebreaks.directEncounter = sum(games.get(row.player.id).filter((g) => g.played && g.opponent !== null && ids.has(g.opponent)).map((g) => g.score));
+            }
+          }
+          next.push(...splitByScore(group, (r) => r.tiebreaks[key] ?? 0));
+        }
+        groups = next;
+      }
+
+      return groups
+        .flatMap((g) => g.sort((a, b) => (b.player.rating || 0) - (a.player.rating || 0) || a.player.id - b.player.id))
+        .map((row, idx) => ({ rank: idx + 1, ...row }));
+    }
+
+    function compareBestRanks(aMembers, bMembers) {
+      const len = Math.max(aMembers.length, bMembers.length);
+      for (let i = 0; i < len; i++) {
+        const ra = aMembers[i]?.rank ?? 999999;
+        const rb = bMembers[i]?.rank ?? 999999;
+        if (ra !== rb) return ra - rb;
+      }
+      return 0;
+    }
+
+    function computeTeamStandings(tournament, standings) {
+      const mode = tournament.settings?.teamRankingMode || "points";
+      const tbMode = tournament.settings?.teamTiebreakMode || "tiebreaks";
+      const maxCount = Math.max(1, Number(tournament.settings?.teamPlayerCount) || 4);
+      const order = tournament.settings?.tieBreakOrder?.length ? tournament.settings.tieBreakOrder : DEFAULT_TIEBREAK_ORDER;
+      const byClub = new Map();
+      for (const row of standings) {
+        const club = (row.player.club || "").trim();
+        if (!club) continue;
+        if (!byClub.has(club)) byClub.set(club, []);
+        byClub.get(club).push(row);
+      }
+      const teams = [];
+      for (const [club, members] of byClub.entries()) {
+        const counted = members.slice(0, maxCount);
+        teams.push({
+          club,
+          playerCount: counted.length,
+          members: counted,
+          points: sum(counted.map((m) => m.points)),
+          rankSum: sum(counted.map((m) => m.rank)),
+          bestIndividualRank: counted[0]?.rank || 0,
+          tiebreaks: Object.fromEntries(order.map((k) => [k, sum(counted.map((m) => m.tiebreaks[k] || 0))])),
+        });
+      }
+      teams.sort((a, b) => {
+        if (mode === "rank" ? a.rankSum !== b.rankSum : a.points !== b.points) {
+          return mode === "rank" ? a.rankSum - b.rankSum : b.points - a.points;
+        }
+        if (tbMode === "best-rank") {
+          const sec = mode === "rank" ? b.points - a.points : a.rankSum - b.rankSum;
+          if (sec !== 0) return sec;
+          const br = compareBestRanks(a.members, b.members);
+          if (br !== 0) return br;
+        }
+        for (const k of order) {
+          if ((b.tiebreaks[k] || 0) !== (a.tiebreaks[k] || 0)) return (b.tiebreaks[k] || 0) - (a.tiebreaks[k] || 0);
+        }
+        const sec = mode === "rank" ? b.points - a.points : a.rankSum - b.rankSum;
+        if (sec !== 0) return sec;
+        const br = compareBestRanks(a.members, b.members);
+        if (br !== 0) return br;
+        return a.club.localeCompare(b.club, "vi");
+      });
+      return teams.map((t, i) => ({ rank: i + 1, ...t }));
+    }
+
+    // ===================== ENGINE: SWISS INDIVIDUAL, SWISS TEAM & ROUND ROBIN =====================
+    function colorStats(colors) {
+      let diff = 0;
+      for (const c of colors) diff += c === "W" ? 1 : -1;
+      let streak = 0;
+      const last = colors[colors.length - 1] || null;
+      for (let i = colors.length - 1; i >= 0 && colors[i] === last; i--) streak++;
+      return { diff, last, streak };
+    }
+
+    function canTakeColor(colors, color, allowThird) {
+      const st = colorStats(colors);
+      if (Math.abs(st.diff + (color === "W" ? 1 : -1)) > 2) return false;
+      if (!allowThird && st.last === color && st.streak >= 2) return false;
+      return true;
+    }
+
+    function assignColors(aId, bId, colorHistory, initialColor = "W", allowThird = false) {
+      const ca = colorHistory.get(aId) || [], cb = colorHistory.get(bId) || [];
+      const aWhite = canTakeColor(ca, "W", allowThird) && canTakeColor(cb, "B", allowThird);
+      const bWhite = canTakeColor(ca, "B", allowThird) && canTakeColor(cb, "W", allowThird);
+      if (aWhite && !bWhite) return { white: aId, black: bId };
+      if (bWhite && !aWhite) return { white: bId, black: aId };
+      const sa = colorStats(ca), sb = colorStats(cb);
+      if (sa.diff !== sb.diff) return sa.diff < sb.diff ? { white: aId, black: bId } : { white: bId, black: aId };
+      if (sa.last !== sb.last) return sa.last === "B" ? { white: aId, black: bId } : { white: bId, black: aId };
+      const prefA = aId % 2 === 1 ? initialColor : (initialColor === "W" ? "B" : "W");
+      return prefA === "W" ? { white: aId, black: bId } : { white: bId, black: aId };
+    }
+
+    function pairingSignature(pairings) {
+      return pairings.map((p) => (p.black === null ? `bye:${p.white}` : `g:${Math.min(p.white, p.black)}-${Math.max(p.white, p.black)}`)).sort().join("|");
+    }
+
+    function pairSwissRound(tournament, options = {}) {
+      const players = tournament.players.filter((p) => !p.withdrawn);
+      if (players.length < 2) throw new Error("Cần ít nhất 2 kỳ thủ đang thi đấu để bốc thăm.");
+      const previous = options.previousRounds ?? tournament.rounds;
+      const pointSystem = tournament.settings?.pointSystem || "standard";
+      const forfeitWinPoints = tournament.settings?.forfeitWinPoints ?? 0.5;
+      const avoidSameClub = Boolean(tournament.settings?.avoidSameClub);
+      const avoidSameRegion = Boolean(tournament.settings?.avoidSameRegion);
+      const initialColor = tournament.settings?.colorAssignment === "black" ? "B" : "W";
+
+      const info = new Map();
+      const colorHistory = new Map();
+      for (const p of players) {
+        const gs = gamesOf(p.id, previous, pointSystem, forfeitWinPoints);
+        const colors = [], opponents = new Set();
+        let hadBye = false;
+        for (const r of previous) {
+          for (const pr of r.pairings) {
+            if ((pr.black === null && pr.white === p.id) || (pr.result === "black-forfeit" && pr.white === p.id) || (pr.result === "white-forfeit" && pr.black === p.id)) hadBye = true;
+            if (pr.black === null) continue;
+            if (pr.result === "1-0" || pr.result === "0-1" || pr.result === "1/2") {
+              if (pr.white === p.id) { colors.push("W"); opponents.add(pr.black); }
+              else if (pr.black === p.id) { colors.push("B"); opponents.add(pr.white); }
+            }
+          }
+        }
+        info.set(p.id, { points: sum(gs.map((g) => g.score)), opponents, hadBye });
+        colorHistory.set(p.id, colors);
+      }
+
+      const sorted = [...players].sort((a, b) => info.get(b.id).points - info.get(a.id).points || a.id - b.id);
+      let byeId = null, pool = sorted;
+      if (sorted.length % 2 === 1) {
+        for (let i = sorted.length - 1; i >= 0; i--) {
+          if (!info.get(sorted[i].id).hadBye) { byeId = sorted[i].id; break; }
+        }
+        if (byeId === null) throw new Error("Không còn kỳ thủ đủ điều kiện nhận bye.");
+        pool = sorted.filter((p) => p.id !== byeId);
+      }
+
+      const firstHalf = new Set(previous.length === 0 ? pool.slice(0, pool.length / 2).map((p) => p.id) : []);
+      const byId = new Map(players.map((p) => [p.id, p]));
+      const avoidSig = options.avoidExactRound ? pairingSignature(options.avoidExactRound.pairings) : null;
+
+      function trySolve(allowThird, relaxClubRegion) {
+        const result = [], used = new Set();
+        let steps = 0;
+        const canPair = (a, b) => {
+          if (info.get(a).opponents.has(b)) return false;
+          if (previous.length === 0 && firstHalf.has(a) === firstHalf.has(b)) return false;
+          const ca = colorHistory.get(a), cb = colorHistory.get(b);
+          const colorOk = (canTakeColor(ca, "W", allowThird) && canTakeColor(cb, "B", allowThird)) || (canTakeColor(ca, "B", allowThird) && canTakeColor(cb, "W", allowThird));
+          if (!colorOk) return false;
+          if (!relaxClubRegion) {
+            const pa = byId.get(a), pb = byId.get(b);
+            if (avoidSameClub && pa.club?.trim() && pb.club?.trim() && pa.club.trim().toLocaleLowerCase("vi") === pb.club.trim().toLocaleLowerCase("vi")) return false;
+            if (avoidSameRegion && pa.region?.trim() && pb.region?.trim() && pa.region.trim().toLocaleLowerCase("vi") === pb.region.trim().toLocaleLowerCase("vi")) return false;
+          }
+          return true;
+        };
+        const dfs = () => {
+          if (++steps > 40000) return false;
+          const first = pool.find((p) => !used.has(p.id));
+          if (!first) {
+            if (!avoidSig) return true;
+            const gen = result.map(([w, b]) => ({ board: 0, white: w, black: b }));
+            if (byeId !== null) gen.push({ board: 0, white: byeId, black: null });
+            return pairingSignature(gen) !== avoidSig;
+          }
+          used.add(first.id);
+          for (const cand of pool) {
+            if (used.has(cand.id) || !canPair(first.id, cand.id)) continue;
+            used.add(cand.id); result.push([first.id, cand.id]);
+            if (dfs()) return true;
+            result.pop(); used.delete(cand.id);
+          }
+          used.delete(first.id);
+          return false;
+        };
+        return dfs() ? result : null;
+      }
+
+      let allowThird = false;
+      let pairs = trySolve(false, false);
+      if (!pairs) { allowThird = true; pairs = trySolve(true, false); }
+      if (!pairs && (avoidSameClub || avoidSameRegion)) pairs = trySolve(true, true);
+      if (!pairs) throw new Error("Không tìm được cách ghép cặp hợp lệ.");
+
+      const pairings = pairs.map(([a, b]) => ({ board: 0, ...assignColors(a, b, colorHistory, initialColor, allowThird) }));
+      pairings.sort((x, y) => Math.max(info.get(y.white).points, info.get(y.black).points) - Math.max(info.get(x.white).points, info.get(x.black).points));
+      if (byeId !== null) pairings.push({ board: 0, white: byeId, black: null, result: "bye" });
+      pairings.forEach((p, idx) => (p.board = idx + 1));
+      return { number: previous.length + 1, pairings };
+    }
+
+    function buildTeams(players, boardsPerMatch) {
+      const byClub = new Map();
+      for (const p of players) {
+        if (p.withdrawn) continue;
+        const club = (p.club || "").trim();
+        if (!club) continue;
+        if (!byClub.has(club)) byClub.set(club, []);
+        byClub.get(club).push(p);
+      }
+      const rosters = [...byClub.entries()].map(([club, members]) => {
+        const ordered = [...members].sort((a, b) => (b.rating || 0) - (a.rating || 0) || a.id - b.id).slice(0, boardsPerMatch);
+        const avg = ordered.length ? sum(ordered.map((p) => p.rating || 0)) / ordered.length : 0;
+        return { club, players: ordered, avg, minId: ordered[0]?.id || 0 };
+      });
+      rosters.sort((a, b) => b.avg - a.avg || a.minId - b.minId || a.club.localeCompare(b.club, "vi"));
+      return rosters.map((r, i) => ({ id: i + 1, club: r.club, players: r.players }));
+    }
+
+    function computeSwissTeamStandings(tournament) {
+      const boardsPerMatch = Math.max(1, Number(tournament.settings?.teamPlayerCount) || 4);
+      const pointSystem = tournament.settings?.pointSystem || "standard";
+      const forfeitWinPoints = tournament.settings?.forfeitWinPoints ?? 0.5;
+      const teams = buildTeams(tournament.players, boardsPerMatch);
+      const playerClub = new Map(tournament.players.filter((p) => p.club?.trim()).map((p) => [p.id, p.club.trim()]));
+      const stats = new Map(teams.map((tm) => [tm.club, {
+        club: tm.club, seed: tm.id, boardCount: tm.players.length,
+        matchesPlayed: 0, matchWins: 0, matchDraws: 0, matchLosses: 0,
+        matchPoints: 0, gamePoints: 0, opponents: [],
+      }]));
+
+      for (const r of tournament.rounds) {
+        for (const m of r.teamMatches || []) {
+          const home = stats.get(m.homeTeam);
+          if (!home) continue;
+          const boards = r.pairings.filter((p) => p.board >= m.boardStart && p.board <= m.boardEnd);
+          let homeGP = 0, awayGP = 0, completed = boards.length > 0;
+          for (const p of boards) {
+            if (!p.result) { if (p.black !== null) completed = false; continue; }
+            const [wPts, bPts] = resultPoints(p.result, pointSystem, forfeitWinPoints);
+            if (playerClub.get(p.white) === m.homeTeam) homeGP += wPts; else if (m.awayTeam && playerClub.get(p.white) === m.awayTeam) awayGP += wPts;
+            if (p.black !== null) {
+              if (playerClub.get(p.black) === m.homeTeam) homeGP += bPts; else if (m.awayTeam && playerClub.get(p.black) === m.awayTeam) awayGP += bPts;
+            }
+          }
+          if (m.awayTeam === null) {
+            home.matchesPlayed++; home.matchWins++; home.matchPoints += 2; home.gamePoints += homeGP;
+            continue;
+          }
+          const away = stats.get(m.awayTeam);
+          if (!away) continue;
+          home.gamePoints += homeGP; away.gamePoints += awayGP;
+          if (!completed) continue;
+          home.matchesPlayed++; away.matchesPlayed++;
+          let hMP = 1, aMP = 1;
+          if (homeGP > awayGP) { hMP = 2; aMP = 0; home.matchWins++; away.matchLosses++; }
+          else if (awayGP > homeGP) { hMP = 0; aMP = 2; away.matchWins++; home.matchLosses++; }
+          else { home.matchDraws++; away.matchDraws++; }
+          home.matchPoints += hMP; away.matchPoints += aMP;
+          home.opponents.push({ club: away.club, mpEarned: hMP });
+          away.opponents.push({ club: home.club, mpEarned: aMP });
+        }
+      }
+
+      const rows = [...stats.values()].map((s) => ({
+        ...s,
+        buchholzMP: sum(s.opponents.map((o) => stats.get(o.club)?.matchPoints ?? 0)),
+        directEncounterMP: 0,
+      }));
+      const grouped = new Map();
+      for (const r of rows) {
+        const k = `${r.matchPoints}|${r.gamePoints}`;
+        if (!grouped.has(k)) grouped.set(k, []);
+        grouped.get(k).push(r);
+      }
+      for (const g of grouped.values()) {
+        if (g.length < 2) continue;
+        const set = new Set(g.map((x) => x.club));
+        for (const r of g) r.directEncounterMP = sum(r.opponents.filter((o) => set.has(o.club)).map((o) => o.mpEarned));
+      }
+      rows.sort((a, b) => b.matchPoints - a.matchPoints || b.gamePoints - a.gamePoints || b.directEncounterMP - a.directEncounterMP || b.buchholzMP - a.buchholzMP || b.matchWins - a.matchWins || a.seed - b.seed);
+      return rows.map((r, i) => ({ rank: i + 1, ...r }));
+    }
+
+    function pairSwissTeamRound(tournament) {
+      const boardsPerMatch = Math.max(1, Number(tournament.settings?.teamPlayerCount) || 4);
+      const teams = buildTeams(tournament.players, boardsPerMatch);
+      if (teams.length < 2) throw new Error("Cần ít nhất 2 CLB/Đội (kỳ thủ đã gán CLB/Tỉnh) để bốc thăm đồng đội Thụy Sĩ.");
+      const teamByClub = new Map(teams.map((t) => [t.club, t]));
+      const teamById = new Map(teams.map((t) => [t.id, t]));
+      const standings = computeSwissTeamStandings(tournament);
+      const stByClub = new Map(standings.map((s) => [s.club, s]));
+      const opponents = new Map(teams.map((t) => [t.id, new Set()]));
+      const colorHistory = new Map(teams.map((t) => [t.id, []]));
+      const hadBye = new Set();
+
+      for (const r of tournament.rounds) {
+        for (const m of r.teamMatches || []) {
+          const h = teamByClub.get(m.homeTeam);
+          if (!h) continue;
+          if (m.awayTeam === null) { hadBye.add(h.id); continue; }
+          const a = teamByClub.get(m.awayTeam);
+          if (!a) continue;
+          opponents.get(h.id).add(a.id); opponents.get(a.id).add(h.id);
+          colorHistory.get(h.id).push("W"); colorHistory.get(a.id).push("B");
+        }
+      }
+
+      const sorted = [...teams].sort((a, b) => stByClub.get(b.club).matchPoints - stByClub.get(a.club).matchPoints || stByClub.get(b.club).gamePoints - stByClub.get(a.club).gamePoints || a.id - b.id);
+      let byeTeam = null, pool = sorted;
+      if (sorted.length % 2 === 1) {
+        for (let i = sorted.length - 1; i >= 0; i--) { if (!hadBye.has(sorted[i].id)) { byeTeam = sorted[i]; break; } }
+        if (!byeTeam) throw new Error("Không còn đội đủ điều kiện nhận bye.");
+        pool = sorted.filter((t) => t.id !== byeTeam.id);
+      }
+      const firstHalf = new Set(tournament.rounds.length === 0 ? pool.slice(0, pool.length / 2).map((t) => t.id) : []);
+
+      function solve(allowThird, relaxColor) {
+        const res = [], used = new Set();
+        let steps = 0;
+        const dfs = () => {
+          if (++steps > 40000) return false;
+          const first = pool.find((t) => !used.has(t.id));
+          if (!first) return true;
+          used.add(first.id);
+          for (const cand of pool) {
+            if (used.has(cand.id) || opponents.get(first.id).has(cand.id)) continue;
+            if (tournament.rounds.length === 0 && firstHalf.has(first.id) === firstHalf.has(cand.id)) continue;
+            if (!relaxColor) {
+              const ca = colorHistory.get(first.id), cb = colorHistory.get(cand.id);
+              const ok = (canTakeColor(ca, "W", allowThird) && canTakeColor(cb, "B", allowThird)) || (canTakeColor(ca, "B", allowThird) && canTakeColor(cb, "W", allowThird));
+              if (!ok) continue;
+            }
+            used.add(cand.id); res.push([first, cand]);
+            if (dfs()) return true;
+            res.pop(); used.delete(cand.id);
+          }
+          used.delete(first.id);
+          return false;
+        };
+        return dfs() ? res : null;
+      }
+
+      let matched = solve(false, false) || solve(true, false) || solve(true, true);
+      if (!matched) throw new Error("Không tìm được cách ghép cặp đồng đội hợp lệ.");
+
+      const initialColor = tournament.settings?.colorAssignment === "black" ? "B" : "W";
+      const oriented = matched.map(([a, b]) => {
+        const c = assignColors(a.id, b.id, colorHistory, initialColor, true);
+        return { home: teamById.get(c.white), away: teamById.get(c.black) };
+      });
+      oriented.sort((x, y) => Math.max(stByClub.get(y.home.club).matchPoints, stByClub.get(y.away.club).matchPoints) - Math.max(stByClub.get(x.home.club).matchPoints, stByClub.get(x.away.club).matchPoints));
+
+      const pairings = [], teamMatches = [];
+      let board = 1;
+      oriented.forEach(({ home, away }, idx) => {
+        const boardStart = board;
+        const count = Math.min(boardsPerMatch, Math.max(home.players.length, away.players.length));
+        for (let b = 0; b < count; b++) {
+          const hp = home.players[b], ap = away.players[b];
+          if (!hp && !ap) continue;
+          const homeWhite = b % 2 === 0;
+          if (hp && ap) pairings.push({ board: board++, white: homeWhite ? hp.id : ap.id, black: homeWhite ? ap.id : hp.id });
+          else pairings.push({ board: board++, white: (hp || ap).id, black: null, result: "bye" });
+        }
+        teamMatches.push({ match: idx + 1, homeTeam: home.club, awayTeam: away.club, boardStart, boardEnd: board - 1 });
+      });
+      if (byeTeam) {
+        const boardStart = board;
+        for (const p of byeTeam.players.slice(0, boardsPerMatch)) pairings.push({ board: board++, white: p.id, black: null, result: "bye" });
+        teamMatches.push({ match: teamMatches.length + 1, homeTeam: byeTeam.club, awayTeam: null, boardStart, boardEnd: board - 1 });
+      }
+      return { number: tournament.rounds.length + 1, pairings, teamMatches };
+    }
+
+    function generateRoundRobin(tournament) {
+      const players = tournament.players.filter((p) => !p.withdrawn);
+      if (players.length < 2) throw new Error("Cần ít nhất 2 kỳ thủ để tạo lịch vòng tròn.");
+      const cycles = tournament.type === "rr2" ? 2 : 1;
+      const initialColor = tournament.settings?.colorAssignment === "black" ? "B" : "W";
+      const ids = players.map((p) => p.id);
+      if (ids.length % 2 === 1) ids.push(null);
+      const m = ids.length, rawRounds = [];
+      let arr = [...ids];
+      for (let r = 0; r < m - 1; r++) {
+        const pairings = []; let board = 1;
+        for (let i = 0; i < m / 2; i++) {
+          const a = arr[i], b = arr[m - 1 - i];
+          if (a === null && b === null) continue;
+          if (a === null) pairings.push({ board: board++, white: b, black: null, result: "bye" });
+          else if (b === null) pairings.push({ board: board++, white: a, black: null, result: "bye" });
+          else pairings.push({ board: board++, white: a, black: b });
+        }
+        rawRounds.push({ number: r + 1, pairings });
+        arr = [arr[0], arr[m - 1], ...arr.slice(1, m - 1)];
+      }
+      const colorHistory = new Map(), rounds = [];
+      for (let c = 0; c < cycles; c++) {
+        for (const rr of rawRounds) {
+          const pairings = rr.pairings.map((p) => {
+            if (p.black === null) return { ...p };
+            const cols = assignColors(p.white, p.black, colorHistory, initialColor, true);
+            colorHistory.set(p.white, [...(colorHistory.get(p.white) || []), cols.white === p.white ? "W" : "B"]);
+            colorHistory.set(p.black, [...(colorHistory.get(p.black) || []), cols.white === p.black ? "W" : "B"]);
+            return { board: p.board, ...cols };
+          });
+          rounds.push({ number: rounds.length + 1, pairings });
+        }
+      }
+      return rounds;
+    }
+
+    // ===================== FRAMED EXCEL (.xls HTML) & CSV / JSON EXPORTS =====================
+    function downloadBlob(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function wrapExcelHtml(title, bodyHtml, landscape = true) {
+      return `\uFEFF<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>${esc(title)}</title>
+<style>
+  @page { size: A4 ${landscape ? "landscape" : "portrait"}; margin: 0.4in 0.25in; }
+  body { font-family: Arial, sans-serif; font-size: 10pt; color: #1a2420; }
+  h2 { text-align: center; color: #1f3d2f; margin: 0 0 4px; font-size: 14pt; }
+  p.sub { text-align: center; color: #4e5e55; font-style: italic; margin: 0 0 10px; font-size: 10pt; }
+  table { border-collapse: collapse; width: 100%; border: 2px solid #234233; margin-bottom: 16px; }
+  th { background: #294a39; color: #ffffff; font-weight: bold; text-align: center; border: 1px solid #234233; padding: 6px 5px; }
+  td { border: 1px solid #8c9b92; padding: 5px 6px; vertical-align: middle; }
+  tr.even td { background: #f3f6f3; }
+  tr.banner td { background: #e2ece6; color: #1f3d2f; font-weight: bold; border: 1px solid #234233; }
+  td.c { text-align: center; }
+  td.b { font-weight: bold; }
+  .notes { margin-top: 10px; font-size: 9pt; color: #44524a; }
+</style></head><body>${bodyHtml}</body></html>`;
+    }
+
+    function arbiterExcelBlock(t, colSpan) {
+      const name = (t?.settings?.chiefArbiter || "").trim();
+      if (!name) return "";
+      return `<table style="border:none;margin-top:18px;width:100%;">
+        <tr><td style="border:none;width:65%;"></td><td style="border:none;text-align:center;font-weight:bold;color:#1f3d2f;">TỔNG TRỌNG TÀI</td></tr>
+        <tr><td style="border:none;height:48px;"></td><td style="border:none;height:48px;"></td></tr>
+        <tr><td style="border:none;"></td><td style="border:none;text-align:center;font-weight:bold;">${esc(name)}</td></tr>
+      </table>`;
+    }
+
+    function exportPairingsExcel(roundNum = 0) {
+      const t = activeTournament();
+      if (!t || !t.rounds.length) return setFlash("Chưa có vòng đấu để xuất Excel.", "err");
+      const arbiter = (t.settings?.chiefArbiter || "").trim();
+      const arbiterSub = arbiter ? ` · Tổng trọng tài: ${esc(arbiter)}` : "";
+      const byId = new Map(t.players.map((p) => [p.id, p]));
+      const ptsBefore = pointsBeforeEachRound(t.players, t.rounds, t.settings?.pointSystem, t.settings?.forfeitWinPoints);
+      const rounds = roundNum > 0 ? t.rounds.filter((r) => r.number === roundNum) : [...t.rounds].sort((a, b) => a.number - b.number);
+
+      const sections = rounds.map((r) => {
+        const matchByStart = new Map((r.teamMatches || []).map((m) => [m.boardStart, m]));
+        const rPts = ptsBefore.get(r.number);
+        let rowIdx = 0;
+        const rows = r.pairings.map((p) => {
+          const tm = matchByStart.get(p.board);
+          const banner = tm ? `<tr class="banner"><td colspan="10">TRẬN ${tm.match}: ${esc(tm.homeTeam)} ${tm.awayTeam ? `vs ${esc(tm.awayTeam)}` : "(Nghỉ / Bye)"}</td></tr>` : "";
+          const wp = byId.get(p.white), bp = p.black === null ? null : byId.get(p.black);
+          const cls = (++rowIdx % 2 === 0) ? ' class="even"' : "";
+          return `${banner}<tr${cls}>
+            <td class="c b">${p.board}</td>
+            <td class="c">${p.white}</td>
+            <td>${esc(wp?.name || `#${p.white}`)}</td>
+            <td>${esc(wp?.club || "")}</td>
+            <td class="c">${esc(fmtHalf(rPts?.get(p.white) ?? 0))}</td>
+            <td class="c b">${esc(resultLabel(p.result))}</td>
+            <td class="c">${p.black === null ? "" : esc(fmtHalf(rPts?.get(p.black) ?? 0))}</td>
+            <td>${p.black === null ? "Nghỉ (Bye)" : esc(bp?.name || `#${p.black}`)}</td>
+            <td>${esc(bp?.club || "")}</td>
+            <td class="c">${p.black ?? ""}</td>
+          </tr>`;
+        }).join("");
+        return `<h2>${esc(t.name.toUpperCase())}</h2>
+          <p class="sub">Bốc thăm / Kết quả · Vòng ${r.number}${arbiterSub}</p>
+          <table>
+            <thead><tr><th>Bàn</th><th>Số</th><th>帥 Đi tiên</th><th>CLB / Tỉnh</th><th>Điểm</th><th>Kết quả</th><th>Điểm</th><th>將 Đi hậu</th><th>CLB / Tỉnh</th><th>Số</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>${arbiterExcelBlock(t, 10)}`;
+      }).join('<div style="page-break-before:always;"></div>');
+
+      const fname = roundNum > 0 ? `${t.name}-boc-tham-vong-${roundNum}.xls` : `${t.name}-boc-tham-tat-ca-vong.xls`;
+      downloadBlob(fname, wrapExcelHtml(t.name, sections, true), "application/vnd.ms-excel;charset=utf-8");
+    }
+
+    function exportStandingsExcel() {
+      const t = activeTournament();
+      if (!t) return;
+      const arbiter = (t.settings?.chiefArbiter || "").trim();
+      const arbiterSub = arbiter ? ` · Tổng trọng tài: ${esc(arbiter)}` : "";
+      const order = t.settings?.tieBreakOrder?.length ? t.settings.tieBreakOrder : DEFAULT_TIEBREAK_ORDER;
+      const standings = computeStandings(t);
+      const rows = standings.map((r, i) => `<tr${i % 2 === 1 ? ' class="even"' : ""}>
+        <td class="c b">${r.rank}</td>
+        <td class="c">${r.player.id}</td>
+        <td>${esc(r.player.name)}</td>
+        <td>${esc(r.player.club || "")}</td>
+        <td class="c b">${esc(fmtHalf(r.points))}</td>
+        ${order.map((k) => `<td class="c">${r.tiebreaks[k] ?? 0}</td>`).join("")}
+      </tr>`).join("");
+      const notes = order.map((k, i) => `<div>Hệ số phụ ${i + 1} (HS${i + 1}): ${esc(TIEBREAKS.find((x) => x.key === k)?.desc || k)}</div>`).join("");
+      const body = `<h2>${esc(t.name.toUpperCase())}</h2>
+        <p class="sub">${t.rounds.length ? `Xếp hạng sau ván ${t.rounds.length}` : "Bảng xếp hạng ban đầu"}${arbiterSub}</p>
+        <table>
+          <thead><tr><th>Hạng</th><th>Số</th><th>Tên</th><th>CLB / Tỉnh</th><th>Điểm</th>${order.map((_, i) => `<th>HS${i + 1}</th>`).join("")}</tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <div class="notes"><strong>Ghi chú:</strong>${notes}</div>${arbiterExcelBlock(t, 5 + order.length)}`;
+      downloadBlob(`${t.name}-bang-xep-hang.xls`, wrapExcelHtml(t.name, body, false), "application/vnd.ms-excel;charset=utf-8");
+    }
+
+    function exportSwissTeamExcel() {
+      const t = activeTournament();
+      if (!t) return;
+      const arbiter = (t.settings?.chiefArbiter || "").trim();
+      const arbiterSub = arbiter ? ` · Tổng trọng tài: ${esc(arbiter)}` : "";
+      const standings = computeSwissTeamStandings(t);
+      const rows = standings.map((tm, i) => `<tr${i % 2 === 1 ? ' class="even"' : ""}>
+        <td class="c b">${tm.rank}</td><td>${esc(tm.club)}</td>
+        <td class="c">${tm.matchesPlayed}</td><td class="c">${tm.matchWins}</td><td class="c">${tm.matchDraws}</td><td class="c">${tm.matchLosses}</td>
+        <td class="c b">${tm.matchPoints}</td><td class="c b">${esc(fmtHalf(tm.gamePoints))}</td>
+        <td class="c">${tm.directEncounterMP}</td><td class="c">${tm.buchholzMP}</td>
+      </tr>`).join("");
+      const body = `<h2>${esc(t.name.toUpperCase())} — XẾP HẠNG ĐỒNG ĐỘI HỆ THỤY SĨ</h2>
+        <p class="sub">Sau ván ${t.rounds.length} · Thắng trận 2đ · Hòa 1đ · Thua 0đ${arbiterSub}</p>
+        <table>
+          <thead><tr><th>Hạng</th><th>Đội / CLB</th><th>Trận</th><th>Thắng</th><th>Hòa</th><th>Thua</th><th>Điểm trận (MP)</th><th>Điểm ván (GP)</th><th>Đối kháng (DE)</th><th>Buchholz MP</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <div class="notes"><strong>Ghi chú phân hạng khi bằng điểm trận (MP):</strong> Điểm ván (GP) → Đối kháng trực tiếp (DE) → Buchholz MP → Số trận thắng.</div>${arbiterExcelBlock(t, 10)}`;
+      downloadBlob(`${t.name}-xep-hang-dong-doi.xls`, wrapExcelHtml(t.name, body, true), "application/vnd.ms-excel;charset=utf-8");
+    }
+
+    function exportIndivTeamExcel() {
+      const t = activeTournament();
+      if (!t) return;
+      const arbiter = (t.settings?.chiefArbiter || "").trim();
+      const arbiterSub = arbiter ? ` · Tổng trọng tài: ${esc(arbiter)}` : "";
+      const standings = computeStandings(t);
+      const teams = computeTeamStandings(t, standings);
+      const mode = t.settings?.teamRankingMode || "points";
+      const tbMode = t.settings?.teamTiebreakMode || "tiebreaks";
+      const rows = teams.map((tm, i) => `<tr${i % 2 === 1 ? ' class="even"' : ""}>
+        <td class="c b">${tm.rank}</td><td>${esc(tm.club)}</td><td class="c">${tm.playerCount}</td>
+        <td>${tm.members.map((m) => `${esc(m.player.name)} (#${m.rank} · ${fmtHalf(m.points)}đ)`).join(", ")}</td>
+        <td class="c b">${mode === "rank" ? tm.rankSum : esc(fmtHalf(tm.points))}</td>
+        <td class="c">${tm.bestIndividualRank || "—"}</td>
+      </tr>`).join("");
+      const note = tbMode === "best-rank"
+        ? "Chuẩn VN: Tổng điểm/hạng chính → Tiêu chí phụ → Hạng cá nhân cao nhất (#1 → #N) → Tổng hệ số phụ (HS1 → HS2...)."
+        : "Theo hệ số phụ: Tổng điểm/hạng chính → Tổng hệ số phụ (HS1 → HS2...) → Tiêu chí phụ → Hạng cá nhân cao nhất (#1 → #N).";
+      const body = `<h2>${esc(t.name.toUpperCase())} — XẾP HẠNG ĐỒNG ĐỘI</h2>
+        <p class="sub">Sau ván ${t.rounds.length}${arbiterSub}</p>
+        <table>
+          <thead><tr><th>Hạng</th><th>Đội / CLB</th><th>Số kỳ thủ</th><th>Thành viên tính điểm</th><th>${mode === "rank" ? "Tổng thứ hạng" : "Tổng điểm"}</th><th>Hạng VĐV #1</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <div class="notes"><strong>Ghi chú phân hạng khi bằng điểm:</strong> ${note}</div>${arbiterExcelBlock(t, 6)}`;
+      downloadBlob(`${t.name}-xep-hang-dong-doi.xls`, wrapExcelHtml(t.name, body, true), "application/vnd.ms-excel;charset=utf-8");
+    }
+
+    function exportTournamentJson() {
+      const t = activeTournament();
+      if (!t) return;
+      downloadBlob(`${t.name}.json`, JSON.stringify(t, null, 2), "application/json;charset=utf-8");
+    }
+
+    function downloadPlayerExcelTemplate() {
+      const body = `<h2>MẪU NHẬP DANH SÁCH KỲ THỦ — KỲ HỘI</h2>
+        <p class="sub">Điền từ dòng dưới tiêu đề. Cột Họ tên* bắt buộc; Elo (0-4000), CLB/Đội, Miền đấu tùy chọn.</p>
+        <table>
+          <thead><tr><th>Họ tên*</th><th>Elo</th><th>CLB/Đội</th><th>Miền đấu</th></tr></thead>
+          <tbody>
+            <tr><td>Nguyễn Văn A</td><td class="c">1750</td><td>CLB Hà Nội</td><td>Bắc</td></tr>
+            <tr class="even"><td>Trần Thị B</td><td class="c">1680</td><td>TP.HCM</td><td>Nam</td></tr>
+          </tbody>
+        </table>`;
+      downloadBlob("mau-nhap-ky-thu.xls", wrapExcelHtml("Mẫu nhập kỳ thủ", body, false), "application/vnd.ms-excel;charset=utf-8");
+    }
+
+    function normalizeColHeader(v) {
+      return String(v || "").toLocaleLowerCase().replace(/đ/g, "d").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+    }
+
+    function colLettersToIndex(ref) {
+      const m = String(ref || "").match(/^([A-Z]+)/i);
+      if (!m) return 0;
+      let idx = 0;
+      for (const ch of m[1].toUpperCase()) idx = idx * 26 + (ch.charCodeAt(0) - 64);
+      return idx - 1;
+    }
+
+    async function inflateRawBytes(bytes) {
+      const ds = new DecompressionStream("deflate-raw");
+      const writer = ds.writable.getWriter();
+      writer.write(bytes);
+      writer.close();
+      return new Uint8Array(await new Response(ds.readable).arrayBuffer());
+    }
+
+    async function readZipEntries(buf) {
+      const u8 = new Uint8Array(buf);
+      const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+      let eocd = -1;
+      for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) {
+        if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+      }
+      if (eocd < 0) throw new Error("Tệp .xlsx không đúng cấu trúc ZIP.");
+      const cdOffset = dv.getUint32(eocd + 16, true);
+      const totalEntries = dv.getUint16(eocd + 10, true);
+      const entries = new Map();
+      const dec = new TextDecoder("utf-8");
+      let pos = cdOffset;
+      for (let i = 0; i < totalEntries; i++) {
+        if (dv.getUint32(pos, true) !== 0x02014b50) break;
+        const method = dv.getUint16(pos + 10, true);
+        const compSize = dv.getUint32(pos + 20, true);
+        const nameLen = dv.getUint16(pos + 28, true);
+        const extraLen = dv.getUint16(pos + 30, true);
+        const commentLen = dv.getUint16(pos + 32, true);
+        const localOff = dv.getUint32(pos + 42, true);
+        const name = dec.decode(u8.subarray(pos + 46, pos + 46 + nameLen));
+        pos += 46 + nameLen + extraLen + commentLen;
+        if (!name.startsWith("xl/")) continue;
+        const lNameLen = dv.getUint16(localOff + 26, true);
+        const lExtraLen = dv.getUint16(localOff + 28, true);
+        const dataStart = localOff + 30 + lNameLen + lExtraLen;
+        const raw = u8.subarray(dataStart, dataStart + compSize);
+        if (method === 0) entries.set(name, dec.decode(raw));
+        else if (method === 8) entries.set(name, dec.decode(await inflateRawBytes(raw)));
+      }
+      return entries;
+    }
+
+    function xmlDecode(s) {
+      return String(s || "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+    }
+
+    async function parseXlsxRows(arrayBuffer) {
+      const entries = await readZipEntries(arrayBuffer);
+      const sharedStrings = [];
+      const ssXml = entries.get("xl/sharedStrings.xml") || "";
+      for (const m of ssXml.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)) {
+        const parts = [...m[1].matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((x) => xmlDecode(x[1]));
+        sharedStrings.push(parts.join(""));
+      }
+      const sheetName = [...entries.keys()].filter((k) => /^xl\/worksheets\/sheet\d+\.xml$/i.test(k)).sort()[0];
+      if (!sheetName) throw new Error("Không tìm thấy trang tính trong tệp Excel.");
+      const sheetXml = entries.get(sheetName);
+      const rows = [];
+      for (const rm of sheetXml.matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>/g)) {
+        const rowArr = [];
+        for (const cm of rm[1].matchAll(/<c\b([^>]*)>([\s\S]*?)<\/c>/g)) {
+          const attrs = cm[1], body = cm[2];
+          const refM = attrs.match(/r="([A-Z]+\d+)"/i);
+          const colIdx = refM ? colLettersToIndex(refM[1]) : rowArr.length;
+          const typeM = attrs.match(/t="([^"]+)"/);
+          const t = typeM ? typeM[1] : "";
+          let val = "";
+          if (t === "inlineStr") {
+            val = [...body.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((x) => xmlDecode(x[1])).join("");
+          } else {
+            const vm = body.match(/<v>([\s\S]*?)<\/v>/);
+            if (vm) val = t === "s" ? (sharedStrings[Number(vm[1])] ?? "") : xmlDecode(vm[1]);
+          }
+          rowArr[colIdx] = String(val).trim();
+        }
+        if (rowArr.some((x) => x)) rows.push(rowArr);
+      }
+      return rows;
+    }
+
+    function parseHtmlExcelRows(htmlText) {
+      const rows = [];
+      for (const tr of htmlText.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)) {
+        const cells = [...tr[1].matchAll(/<(?:td|th)\b[^>]*>([\s\S]*?)<\/(?:td|th)>/gi)]
+          .map((m) => xmlDecode(m[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()));
+        if (cells.some((c) => c)) rows.push(cells);
+      }
+      return rows;
+    }
+
+    function importPlayerMatrix(rows) {
+      const t = activeTournament();
+      if (!t) return;
+      const aliases = {
+        name: ["hoten", "ten", "name", "player", "playername"],
+        rating: ["elo", "rating"],
+        club: ["clb", "clbdoi", "club", "team", "clbtinh", "doi"],
+        region: ["miendau", "mien", "region", "area"],
+      };
+      let headerIdx = -1;
+      const cols = {};
+      for (let i = 0; i < Math.min(rows.length, 6); i++) {
+        const found = {};
+        rows[i].forEach((cell, cIdx) => {
+          const k = normalizeColHeader(cell);
+          for (const [field, list] of Object.entries(aliases)) {
+            if (list.includes(k) && found[field] === undefined) found[field] = cIdx;
+          }
+        });
+        if (found.name !== undefined) { headerIdx = i; Object.assign(cols, found); break; }
+      }
+      const startRow = headerIdx >= 0 ? headerIdx + 1 : 0;
+      const nameCol = cols.name ?? 0, ratingCol = cols.rating ?? 1, clubCol = cols.club ?? 2, regionCol = cols.region ?? 3;
+      let nextId = t.players.reduce((m, p) => Math.max(m, p.id), 0) + 1;
+      let added = 0;
+      for (let i = startRow; i < rows.length; i++) {
+        const r = rows[i];
+        const name = String(r[nameCol] || "").trim();
+        if (!name) continue;
+        const rating = Number(String(r[ratingCol] || "0").replace(/[^\d]/g, "")) || 0;
+        const club = String(r[clubCol] || "").trim();
+        const region = String(r[regionCol] || "").trim();
+        t.players.push({ id: nextId++, name, rating, club, region, withdrawn: false });
+        added++;
+      }
+      if (!added) throw new Error("Không tìm thấy kỳ thủ nào hợp lệ trong file Excel.");
+      saveState();
+      setFlash(`Đã nhập ${added} kỳ thủ từ file Excel.`);
+      render();
+    }
+
+    async function importPlayersFile(file) {
+      if (!file) return;
+      try {
+        const lower = file.name.toLowerCase();
+        if (lower.endsWith(".xlsx")) {
+          const rows = await parseXlsxRows(await file.arrayBuffer());
+          importPlayerMatrix(rows);
+        } else if (lower.endsWith(".xls")) {
+          const text = await file.text();
+          if (/<tr\b/i.test(text)) importPlayerMatrix(parseHtmlExcelRows(text));
+          else addPlayersBulk(text);
+        } else {
+          addPlayersBulk(await file.text());
+        }
+      } catch (err) {
+        setFlash(err.message || "Không đọc được file Excel.", "err");
+      }
+    }
+
+    function importTournamentJson(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(String(reader.result || "{}"));
+          if (!data || !Array.isArray(data.players) || !Array.isArray(data.rounds)) throw new Error("Tệp JSON không hợp lệ.");
+          const nextId = state.tournaments.reduce((m, t) => Math.max(m, t.id || 0), 0) + 1;
+          const imported = {
+            id: nextId,
+            name: String(data.name || file.name.replace(/\.json$/i, "")),
+            type: ["swiss", "rr", "rr2"].includes(data.type) ? data.type : "swiss",
+            system: data.system,
+            totalRounds: Number(data.totalRounds) || Math.max(5, data.rounds.length),
+            players: data.players,
+            rounds: data.rounds,
+            settings: { pointSystem: "standard", forfeitWinPoints: 0.5, tieBreakOrder: [...DEFAULT_TIEBREAK_ORDER], teamRankingMode: "points", teamPlayerCount: 4, colorAssignment: "white", ...(data.settings || {}) },
+          };
+          state.tournaments.unshift(imported);
+          state.activeId = imported.id;
+          initTbDraft(imported);
+          state.tab = "players";
+          saveState();
+          setFlash(`Đã nhập giải "${imported.name}".`);
+          render();
+        } catch (err) { setFlash(err.message || "Không đọc được tệp JSON.", "err"); }
+      };
+      reader.readAsText(file, "utf-8");
+    }
+
+    // ===================== ACTIONS =====================
+    function createTournament(name, mode, totalRounds, pointSystem = "standard", boards = 4) {
+      const nextId = state.tournaments.reduce((m, t) => Math.max(m, t.id || 0), 0) + 1;
+      const type = mode === "rr" ? "rr" : mode === "rr2" ? "rr2" : "swiss";
+      const system = mode === "swiss-team" ? "swiss-team" : mode === "swiss-individual-team" ? "swiss-individual-team" : mode === "rr" ? "round-robin-individual" : mode === "rr2" ? undefined : "swiss-individual";
+      const t = {
+        id: nextId,
+        name: name.trim() || `Giải cờ #${nextId}`,
+        type, system,
+        totalRounds: Math.max(1, Math.min(30, Number(totalRounds) || 5)),
+        players: [], rounds: [],
+        settings: {
+          pointSystem, forfeitWinPoints: 0.5,
+          tieBreakOrder: [...DEFAULT_TIEBREAK_ORDER],
+          teamRankingMode: "points",
+          teamPlayerCount: Math.max(1, Math.min(20, Number(boards) || 4)),
+          colorAssignment: "white",
+          avoidSameClub: false, avoidSameRegion: false,
+        },
+      };
+      state.tournaments.unshift(t);
+      state.activeId = t.id;
+      initTbDraft(t);
+      state.tab = "players";
+      state.selectedRound = 0;
+      saveState();
+      setFlash(`Đã tạo giải "${t.name}".`);
+      render();
+    }
+
+    function createSampleIndividual() {
+      createTournament("Giải Kỳ Hội Mẫu (8 kỳ thủ)", "swiss-individual", 5, "standard", 4);
+      const t = activeTournament();
+      const sample = [
+        ["Hồ Thị Thanh Hồng", 2050, "Gia Lai", "Trung"],
+        ["Cao Phương Thanh", 2020, "Thành Phố Hồ Chí Minh", "Nam"],
+        ["Lại Quỳnh Tiên", 1980, "Thành Phố Hồ Chí Minh", "Nam"],
+        ["Lê Thị Kim Loan", 1950, "Hà Nội", "Bắc"],
+        ["Đàm Thị Thùy Dung", 1920, "Thành Phố Hồ Chí Minh", "Nam"],
+        ["Trần Thị Bích Hằng", 1890, "Gia Lai", "Trung"],
+        ["Nguyễn Hoàng Yến", 1860, "Thành Phố Hồ Chí Minh", "Nam"],
+        ["Đào Thị Thủy Tiên", 1830, "Quảng Ninh", "Bắc"],
+      ];
+      t.players = sample.map(([name, rating, club, region], i) => ({ id: i + 1, name, rating, club, region, withdrawn: false }));
+      saveState();
+      setFlash("Đã tạo giải mẫu cá nhân 8 kỳ thủ.");
+      render();
+    }
+
+    function createSampleSwissTeam() {
+      createTournament("Giải Đồng Đội Hệ Thụy Sĩ Mẫu (4 đội)", "swiss-team", 3, "standard", 2);
+      const t = activeTournament();
+      const sample = [
+        ["Lại Lý Huynh", 2100, "TP.HCM", "Nam"],
+        ["Nguyễn Minh Nhật Quang", 2020, "TP.HCM", "Nam"],
+        ["Hà Văn Tiến", 2060, "Đồng Nai", "Nam"],
+        ["Nguyễn Thành Bảo", 2040, "Đồng Nai", "Nam"],
+        ["Đặng Hữu Trang", 2000, "Hà Nội", "Bắc"],
+        ["Phí Mạnh Cường", 1960, "Hà Nội", "Bắc"],
+        ["Tôn Thất Nhật Tân", 1980, "Đà Nẵng", "Trung"],
+        ["Nguyễn Anh Mẫn", 1940, "Đà Nẵng", "Trung"],
+      ];
+      t.players = sample.map(([name, rating, club, region], i) => ({ id: i + 1, name, rating, club, region, withdrawn: false }));
+      saveState();
+      setFlash("Đã tạo giải mẫu Đồng đội Hệ Thụy Sĩ (4 đội × 2 bàn). Bấm Bốc thăm ngay!");
+      render();
+    }
+
+    function addPlayersBulk(text) {
+      const t = activeTournament();
+      if (!t) return;
+      const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      if (!lines.length) return setFlash("Chưa có dữ liệu kỳ thủ.", "err");
+      let nextId = t.players.reduce((m, p) => Math.max(m, p.id), 0) + 1, added = 0;
+      for (const line of lines) {
+        const parts = line.split(/[\t;,|]/).map((s) => s.trim());
+        const name = parts[0];
+        if (!name || /^(họ tên|ho ten|name|tên)$/i.test(name)) continue;
+        t.players.push({ id: nextId++, name, rating: Number(String(parts[1] || "0").replace(/[^\d]/g, "")) || 0, club: parts[2] || "", region: parts[3] || "", withdrawn: false });
+        added++;
+      }
+      saveState();
+      setFlash(`Đã thêm ${added} kỳ thủ.`);
+      render();
+    }
+
+    function addSinglePlayer(form) {
+      const t = activeTournament();
+      if (!t) return;
+      const nextId = t.players.reduce((m, p) => Math.max(m, p.id), 0) + 1;
+      t.players.push({ id: nextId, name: form.name.value.trim(), rating: Number(form.rating.value) || 0, club: form.club.value.trim(), region: form.region.value.trim(), withdrawn: false });
+      form.reset();
+      saveState();
+      setFlash("Đã thêm kỳ thủ.");
+      render();
+    }
+
+    function reseedPlayers(mode) {
+      const t = activeTournament();
+      if (!t || t.rounds.length) return setFlash("Chỉ sắp xếp hạt giống khi chưa bốc thăm.", "err");
+      t.players.sort((a, b) => mode === "name" ? a.name.localeCompare(b.name, "vi") : (b.rating || 0) - (a.rating || 0) || a.name.localeCompare(b.name, "vi"));
+      t.players.forEach((p, i) => (p.id = i + 1));
+      saveState();
+      setFlash("Đã đánh lại số hạt giống.");
+      render();
+    }
+
+    function toggleWithdraw(pid) {
+      const t = activeTournament(), p = t?.players.find((x) => x.id === pid);
+      if (!p) return;
+      p.withdrawn = !p.withdrawn;
+      saveState(); render();
+    }
+
+    function removePlayer(pid) {
+      const t = activeTournament();
+      if (!t || t.rounds.length) return;
+      t.players = t.players.filter((x) => x.id !== pid);
+      t.players.forEach((p, i) => (p.id = i + 1));
+      saveState(); render();
+    }
+
+    function pairNextRound() {
+      const t = activeTournament();
+      if (!t) return;
+      try {
+        if (t.system === "swiss-team") {
+          if (t.rounds.length >= t.totalRounds) return setFlash(`Giải đã đủ ${t.totalRounds} vòng.`, "err");
+          const last = t.rounds[t.rounds.length - 1];
+          if (last && last.pairings.some((p) => p.black !== null && !p.result)) return setFlash(`Vòng ${last.number} còn ván chưa nhập kết quả.`, "err");
+          const r = pairSwissTeamRound(t);
+          t.rounds.push(r); state.selectedRound = r.number; state.tab = "rounds";
+          saveState(); setFlash(`Đã bốc thăm đồng đội Vòng ${r.number}.`);
+        } else if (t.type === "swiss") {
+          if (t.rounds.length >= t.totalRounds) return setFlash(`Giải đã đủ ${t.totalRounds} vòng.`, "err");
+          const last = t.rounds[t.rounds.length - 1];
+          if (last && last.pairings.some((p) => p.black !== null && !p.result)) return setFlash(`Vòng ${last.number} còn ván chưa nhập kết quả.`, "err");
+          const r = pairSwissRound(t);
+          t.rounds.push(r); state.selectedRound = r.number; state.tab = "rounds";
+          saveState(); setFlash(`Đã bốc thăm Vòng ${r.number}.`);
+        } else {
+          if (t.rounds.length) return setFlash("Lịch vòng tròn đã được tạo.", "err");
+          t.rounds = generateRoundRobin(t); t.totalRounds = t.rounds.length;
+          state.selectedRound = 1; state.tab = "rounds";
+          saveState(); setFlash(`Đã tạo trọn bộ ${t.rounds.length} vòng.`);
+        }
+        render();
+      } catch (err) { setFlash(err.message || "Không thể bốc thăm.", "err"); }
+    }
+
+    function redrawLastRound() {
+      const t = activeTournament();
+      if (!t || t.type !== "swiss" || t.system === "swiss-team" || !t.rounds.length) return;
+      const last = t.rounds[t.rounds.length - 1];
+      if (last.pairings.some((p) => p.black !== null && p.result)) return setFlash("Vòng cuối đã có kết quả.", "err");
+      try {
+        t.rounds[t.rounds.length - 1] = pairSwissRound(t, { previousRounds: t.rounds.slice(0, -1), avoidExactRound: last });
+        saveState(); setFlash(`Đã bốc thăm lại Vòng ${last.number}.`); render();
+      } catch (err) { setFlash(err.message, "err"); }
+    }
+
+    function deleteLastRound() {
+      const t = activeTournament();
+      if (!t || !t.rounds.length) return;
+      const last = t.rounds[t.rounds.length - 1];
+      if (!confirm(`Xóa Vòng ${last.number}?`)) return;
+      t.rounds.pop();
+      if (state.selectedRound > t.rounds.length) state.selectedRound = t.rounds.length;
+      saveState(); setFlash(`Đã xóa Vòng ${last.number}.`); render();
+    }
+
+    function setPairingResult(roundNum, boardNum, result) {
+      const t = activeTournament();
+      const p = t?.rounds.find((r) => r.number === roundNum)?.pairings.find((x) => x.board === boardNum);
+      if (!p) return;
+      p.result = p.result === result ? undefined : result;
+      saveState(); render();
+    }
+
+    function swapColors(roundNum, boardNum) {
+      const t = activeTournament();
+      const p = t?.rounds.find((r) => r.number === roundNum)?.pairings.find((x) => x.board === boardNum);
+      if (!p || p.black === null) return;
+      const tmp = p.white; p.white = p.black; p.black = tmp;
+      if (p.result === "1-0") p.result = "0-1";
+      else if (p.result === "0-1") p.result = "1-0";
+      else if (p.result === "white-forfeit") p.result = "black-forfeit";
+      else if (p.result === "black-forfeit") p.result = "white-forfeit";
+      saveState(); render();
+    }
+
+    function createManualRound() {
+      const t = activeTournament();
+      if (!t) return;
+      const active = t.players.filter((p) => !p.withdrawn);
+      if (active.length < 2) return setFlash("Cần ít nhất 2 kỳ thủ đang thi đấu để tạo vòng.", "err");
+      const pairings = [];
+      let board = 1;
+      for (let i = 0; i < active.length; i += 2) {
+        const w = active[i], b = active[i + 1];
+        if (b) pairings.push({ board: board++, white: w.id, black: b.id });
+        else pairings.push({ board: board++, white: w.id, black: null, result: "bye" });
+      }
+      const nextNum = t.rounds.length + 1;
+      t.rounds.push({ number: nextNum, pairings });
+      if (nextNum > t.totalRounds) t.totalRounds = nextNum;
+      state.selectedRound = nextNum;
+      saveState();
+      startEditRound(nextNum);
+      setFlash(`Đã tạo Vòng ${nextNum} — bạn có thể đổi cặp đấu bên dưới rồi bấm Lưu.`);
+    }
+
+    function startEditRound(roundNum) {
+      const t = activeTournament();
+      const r = t?.rounds.find((x) => x.number === roundNum);
+      if (!r) return;
+      state.editRound = {
+        roundNum,
+        pairings: r.pairings.map((p) => ({ white: p.white, black: p.black, result: p.result })),
+      };
+      render();
+    }
+
+    function cancelEditRound() {
+      state.editRound = null;
+      render();
+    }
+
+    function updateDraftPlayer(idx, side, rawVal) {
+      if (!state.editRound) return;
+      const val = rawVal === "" ? null : Number(rawVal);
+      const list = state.editRound.pairings;
+      const oldVal = list[idx][side];
+      if (val !== null) {
+        for (let i = 0; i < list.length; i++) {
+          if (i === idx && side === "white" && list[i].black === val) { list[i].black = oldVal; break; }
+          if (i === idx && side === "black" && list[i].white === val) { list[i].white = oldVal ?? list[i].white; break; }
+          if (i !== idx) {
+            if (list[i].white === val) { list[i].white = oldVal ?? val; break; }
+            if (list[i].black === val) { list[i].black = oldVal; break; }
+          }
+        }
+      }
+      list[idx][side] = val;
+      render();
+    }
+
+    function addDraftBoard() {
+      const t = activeTournament();
+      if (!t || !state.editRound) return;
+      const used = new Set();
+      for (const p of state.editRound.pairings) { used.add(p.white); if (p.black !== null) used.add(p.black); }
+      const unused = t.players.filter((p) => !used.has(p.id));
+      const w = unused[0]?.id ?? t.players[0]?.id;
+      const b = unused[1]?.id ?? null;
+      if (!w) return;
+      state.editRound.pairings.push({ white: w, black: b });
+      render();
+    }
+
+    function removeDraftBoard(idx) {
+      if (!state.editRound || state.editRound.pairings.length <= 1) return;
+      state.editRound.pairings.splice(idx, 1);
+      render();
+    }
+
+    function swapDraftColors(idx) {
+      if (!state.editRound) return;
+      const p = state.editRound.pairings[idx];
+      if (p.black === null) return;
+      const tmp = p.white; p.white = p.black; p.black = tmp;
+      render();
+    }
+
+    function saveEditRound() {
+      const t = activeTournament();
+      if (!t || !state.editRound) return;
+      const { roundNum, pairings } = state.editRound;
+      const r = t.rounds.find((x) => x.number === roundNum);
+      if (!r) return;
+      const seen = new Set();
+      const next = [];
+      for (let i = 0; i < pairings.length; i++) {
+        const w = Number(pairings[i].white);
+        const b = pairings[i].black === null ? null : Number(pairings[i].black);
+        if (b !== null && w === b) return setFlash(`Bàn ${i + 1}: kỳ thủ không thể tự gặp chính mình.`, "err");
+        if (seen.has(w)) return setFlash(`Kỳ thủ #${w} bị trùng lặp trong Vòng ${roundNum}.`, "err");
+        seen.add(w);
+        if (b !== null) {
+          if (seen.has(b)) return setFlash(`Kỳ thủ #${b} bị trùng lặp trong Vòng ${roundNum}.`, "err");
+          seen.add(b);
+        }
+        const prev = r.pairings.find((p) => p.white === w && p.black === b);
+        const result = b === null ? "bye" : prev?.result;
+        next.push({ board: i + 1, white: w, black: b, ...(result ? { result } : {}) });
+      }
+      r.pairings = next;
+      state.editRound = null;
+      saveState();
+      setFlash(`Đã lưu bốc thăm bằng tay cho Vòng ${roundNum}.`);
+      render();
+    }
+
+    function moveTb(idx, dir) {
+      const target = idx + dir;
+      if (!state.tbDraft || target < 0 || target >= state.tbDraft.length) return;
+      const tmp = state.tbDraft[idx]; state.tbDraft[idx] = state.tbDraft[target]; state.tbDraft[target] = tmp;
+      render();
+    }
+
+    function toggleTb(idx, checked) {
+      if (!state.tbDraft) return;
+      state.tbDraft[idx].enabled = checked;
+      render();
+    }
+
+    function saveSettings(form) {
+      const t = activeTournament();
+      if (!t) return;
+      const selectedTb = (state.tbDraft || []).filter((x) => x.enabled).map((x) => x.key);
+      if (!selectedTb.length) return setFlash("Cần chọn ít nhất 1 hệ số phụ.", "err");
+      t.name = form.name.value.trim() || t.name;
+      t.totalRounds = Math.max(t.rounds.length || 1, Math.min(30, Number(form.totalRounds.value) || t.totalRounds));
+      t.settings = {
+        ...(t.settings || {}),
+        pointSystem: form.pointSystem.value,
+        forfeitWinPoints: Math.max(0, Number(form.forfeitWinPoints.value) || 0),
+        colorAssignment: form.colorAssignment.value,
+        teamRankingMode: form.teamRankingMode.value,
+        teamTiebreakMode: form.teamTiebreakMode.value,
+        teamPlayerCount: Math.max(1, Number(form.teamPlayerCount.value) || 4),
+        chiefArbiter: form.chiefArbiter.value.trim(),
+        tieBreakOrder: selectedTb,
+        avoidSameClub: form.avoidSameClub.checked,
+        avoidSameRegion: form.avoidSameRegion.checked,
+      };
+      initTbDraft(t);
+      saveState(); setFlash("Đã lưu thông số & thứ tự hệ số phụ."); render();
+    }
+
+    function deleteTournament(id) {
+      const t = state.tournaments.find((x) => x.id === id);
+      if (!t || !confirm(`Xóa vĩnh viễn giải "${t.name}"?`)) return;
+      state.tournaments = state.tournaments.filter((x) => x.id !== id);
+      if (state.activeId === id) { state.activeId = null; state.tbDraft = null; }
+      saveState(); setFlash(`Đã xóa giải "${t.name}".`); render();
+    }
+
+    // ===================== RENDERING =====================
+    function renderFlash() {
+      const el = document.getElementById("flash");
+      el.innerHTML = state.flash
+        ? `<div class="alert ${state.flash.type === "err" ? "alert-err" : "alert-ok"}"><span>${esc(state.flash.msg)}</span><button class="btn-sm" onclick="setFlash(null)">✕</button></div>`
+        : "";
+    }
+
+    function renderTopbar() {
+      const el = document.getElementById("topbar-actions");
+      const t = activeTournament();
+      if (!t) {
+        el.innerHTML = `
+          <span class="badge" title="Phiên bản hiện tại">v${esc(APP_VERSION)}</span>
+          <button onclick="checkForUpdates(true)">Kiểm tra cập nhật</button>
+          <button onclick="createSampleIndividual()">Mẫu cá nhân (8 kỳ thủ)</button>
+          <button onclick="createSampleSwissTeam()">Mẫu đồng đội Thụy Sĩ</button>
+          <label class="btn" style="margin:0">Nhập JSON<input type="file" accept=".json" style="display:none" onchange="if(this.files[0]) importTournamentJson(this.files[0]); this.value='';"></label>
+        `;
+      } else {
+        el.innerHTML = `
+          <button onclick="state.activeId=null; state.tbDraft=null; setFlash(null); render();">← Danh sách giải</button>
+          <button class="btn-primary" onclick="exportStandingsExcel()">Xuất Excel BXH</button>
+          <button onclick="exportTournamentJson()">Sao lưu JSON</button>
+          <button onclick="checkForUpdates(true)" title="Kiểm tra bản mới trên GitHub">Cập nhật (v${esc(APP_VERSION)})</button>
+          <button onclick="window.print()">In trang</button>
+        `;
+      }
+    }
+
+    function renderHome() {
+      const cards = state.tournaments.length
+        ? state.tournaments.map((t) => `
+          <div class="tournament-item">
+            <div style="display:flex;justify-content:space-between;gap:8px;align-items:start;">
+              <h3>${esc(t.name)}</h3>
+              <span class="badge">${esc(systemLabel(t))}</span>
+            </div>
+            <div class="muted">${t.players.length} kỳ thủ · ${t.rounds.length}/${t.totalRounds} vòng</div>
+            <div class="row-actions" style="margin-top:auto;padding-top:6px;">
+              <button class="btn-primary btn-sm" onclick="state.activeId=${t.id}; initTbDraft(activeTournament()); state.tab='players'; state.selectedRound=0; setFlash(null); render();">Mở giải</button>
+              <button class="btn-danger btn-sm" onclick="deleteTournament(${t.id})">Xóa</button>
+            </div>
+          </div>
+        `).join("")
+        : `<p class="muted">Chưa có giải đấu nào. Tạo giải mới bên dưới hoặc dùng nút <strong>Mẫu</strong> ở góc trên.</p>`;
+
+      return `
+        <section class="card">
+          <h2>Tạo giải đấu mới</h2>
+          <form onsubmit="event.preventDefault(); createTournament(this.tname.value, this.tmode.value, this.trounds.value, this.tpoints.value, this.tboards.value); this.reset();">
+            <div class="grid grid-4">
+              <label class="field" style="grid-column: span 2;">Tên giải đấu<input name="tname" required placeholder="VD: Giải Cờ Tướng / Cờ Vua Mở Rộng 2026"></label>
+              <label class="field">Thể thức thi đấu
+                <select name="tmode">
+                  <option value="swiss-individual">Hệ Thụy Sĩ cá nhân</option>
+                  <option value="swiss-individual-team">Hệ Thụy Sĩ cá nhân (tính hạng đồng đội)</option>
+                  <option value="swiss-team">Hệ Thụy Sĩ đồng đội (Đội vs Đội)</option>
+                  <option value="rr">Vòng tròn đơn</option>
+                  <option value="rr2">Vòng tròn kép</option>
+                </select>
+              </label>
+              <label class="field">Số vòng<input name="trounds" type="number" min="1" max="30" value="7"></label>
+              <label class="field" style="grid-column: span 2;">Hệ tính điểm
+                <select name="tpoints">${Object.entries(POINT_SYSTEMS).map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`).join("")}</select>
+              </label>
+              <label class="field">Số bàn / đội (Đồng đội)<input name="tboards" type="number" min="1" max="20" value="4"></label>
+              <div style="display:flex;align-items:end;"><button type="submit" class="btn-primary" style="width:100%;">+ Tạo giải mới</button></div>
+            </div>
+          </form>
+        </section>
+        <section class="card">
+          <h2>Danh sách giải đấu (${state.tournaments.length})</h2>
+          <div class="tournament-list">${cards}</div>
+        </section>
+      `;
+    }
+
+    function renderPlayersTab(t) {
+      const hasRounds = t.rounds.length > 0, isSwissTeam = t.system === "swiss-team";
+      const rows = t.players.length
+        ? t.players.map((p) => `
+          <tr style="${p.withdrawn ? "opacity:0.55;" : ""}">
+            <td class="num"><strong>${p.id}</strong></td>
+            <td>${esc(p.name)} ${p.withdrawn ? '<span class="badge badge-danger">Đã rút</span>' : ""}</td>
+            <td class="num">${p.rating || "—"}</td>
+            <td>${esc(p.club || "—")}</td>
+            <td>${esc(p.region || "—")}</td>
+            <td class="no-print"><div class="row-actions">
+              <button class="btn-sm" onclick="toggleWithdraw(${p.id})">${p.withdrawn ? "Thi đấu lại" : "Rút lui"}</button>
+              ${!hasRounds ? `<button class="btn-danger btn-sm" onclick="removePlayer(${p.id})">Xóa</button>` : ""}
+            </div></td>
+          </tr>
+        `).join("")
+        : `<tr><td colspan="6" class="muted">Chưa có kỳ thủ nào.</td></tr>`;
+
+      return `
+        ${isSwissTeam ? `<div class="alert alert-ok"><span><strong>Hệ Thụy Sĩ đồng đội:</strong> Nhập kỳ thủ có điền cột <strong>CLB / Tỉnh</strong>. Hệ thống tự gom đội và bốc thăm Đội vs Đội (${t.settings?.teamPlayerCount || 4} bàn/trận, màu Trắng-Đen xen kẽ).</span></div>` : ""}
+        <div class="grid grid-2 no-print">
+          <section class="card">
+            <h3>Thêm 1 kỳ thủ</h3>
+            <form class="grid" onsubmit="event.preventDefault(); addSinglePlayer(this);">
+              <div class="grid grid-2">
+                <label class="field">Họ tên *<input name="name" required placeholder="Nguyễn Văn A"></label>
+                <label class="field">Elo<input name="rating" type="number" min="0" max="4000" value="0"></label>
+                <label class="field">CLB / Tỉnh ${isSwissTeam ? "*" : ""}<input name="club" ${isSwissTeam ? "required" : ""} placeholder="TP.HCM"></label>
+                <label class="field">Miền đấu<input name="region" placeholder="Bắc / Trung / Nam"></label>
+              </div>
+              <div><button type="submit" class="btn-primary">+ Thêm kỳ thủ</button></div>
+            </form>
+          </section>
+          <section class="card">
+            <h3>Nhập hàng loạt / File Excel (.xlsx, .xls, .csv)</h3>
+            <form class="grid" onsubmit="event.preventDefault(); addPlayersBulk(this.bulk.value); this.reset();">
+              <label class="field">Mỗi dòng 1 kỳ thủ: Họ tên, Elo, CLB/Tỉnh, Miền
+                <textarea name="bulk" rows="3" placeholder="Lại Lý Huynh, 2100, TP.HCM, Nam&#10;Hà Văn Tiến, 2050, Đồng Nai, Nam"></textarea>
+              </label>
+              <div class="row-actions">
+                <button type="submit" class="btn-primary">Nhập danh sách</button>
+                <label class="btn" style="margin:0">Chọn file Excel (.xlsx/.xls/.csv)<input type="file" accept=".xlsx,.xls,.csv,.txt" style="display:none" onchange="importPlayersFile(this.files[0]); this.value='';"></label>
+                <button type="button" onclick="downloadPlayerExcelTemplate()">⬇ Tải file mẫu Excel</button>
+              </div>
+            </form>
+          </section>
+        </div>
+        <section class="card">
+          <h2>
+            <span>Danh sách kỳ thủ (${t.players.length})</span>
+            <span class="row-actions no-print">
+              ${!hasRounds && t.players.length > 1 ? `<button class="btn-sm" onclick="reseedPlayers('rating')">Xếp theo Elo</button><button class="btn-sm" onclick="reseedPlayers('name')">Xếp theo tên</button>` : ""}
+              <button class="btn-primary btn-sm" onclick="pairNextRound()">${t.type === "swiss" ? `Bốc thăm Vòng ${t.rounds.length + 1}` : "Tạo lịch vòng tròn"}</button>
+            </span>
+          </h2>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Số</th><th>Họ tên</th><th>Elo</th><th>CLB / Tỉnh</th><th>Miền</th><th class="no-print">Thao tác</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table></div>
+        </section>
+      `;
+    }
+
+    function renderRoundsTab(t) {
+      const isSwissTeam = t.system === "swiss-team";
+      const byId = new Map(t.players.map((p) => [p.id, p]));
+      const ptsBefore = pointsBeforeEachRound(t.players, t.rounds, t.settings?.pointSystem, t.settings?.forfeitWinPoints);
+      const visible = state.selectedRound === 0 ? [...t.rounds].reverse() : t.rounds.filter((r) => r.number === state.selectedRound);
+
+      return `
+        <section class="card no-print">
+          <div class="row-actions" style="justify-content:space-between;">
+            <div class="row-actions">
+              <button class="btn-primary" onclick="pairNextRound()">${t.type === "swiss" ? `+ Bốc thăm tự động Vòng ${t.rounds.length + 1}` : "Tạo lịch vòng tròn"}</button>
+              <button onclick="createManualRound()">+ Tạo vòng thủ công</button>
+              ${t.type === "swiss" && !isSwissTeam && t.rounds.length ? `<button onclick="redrawLastRound()">Bốc thăm lại vòng cuối</button>` : ""}
+              ${t.rounds.length ? `<button class="btn-danger" onclick="deleteLastRound()">Xóa vòng cuối</button>` : ""}
+            </div>
+            ${t.rounds.length ? `<button class="btn-primary" onclick="exportPairingsExcel(0)">Xuất Excel tất cả vòng</button>` : ""}
+          </div>
+        </section>
+        ${t.rounds.length ? `<div class="row-actions no-print" style="margin-bottom:12px;">
+          <button class="btn-sm ${state.selectedRound === 0 ? "btn-primary" : ""}" onclick="state.selectedRound=0; render();">Tất cả (${t.rounds.length})</button>
+          ${t.rounds.map((r) => `<button class="btn-sm ${state.selectedRound === r.number ? "btn-primary" : ""}" onclick="state.selectedRound=${r.number}; render();">Vòng ${r.number}</button>`).join("")}
+        </div>` : ""}
+        ${visible.length ? visible.map((r) => {
+          const isEditing = state.editRound && state.editRound.roundNum === r.number;
+          if (isEditing) {
+            const opts = (selectedId, allowBye) => [
+              ...(allowBye ? [`<option value="" ${selectedId === null ? "selected" : ""}>— Nghỉ (Bye) —</option>`] : []),
+              ...t.players.map((pl) => `<option value="${pl.id}" ${pl.id === selectedId ? "selected" : ""}>${pl.id}. ${esc(pl.name)}${pl.club ? ` (${esc(pl.club)})` : ""}</option>`),
+            ].join("");
+            return `<section class="card">
+              <h2>
+                <span>✎ Chỉnh sửa bốc thăm bằng tay · Vòng ${r.number}</span>
+                <span class="row-actions">
+                  <button class="btn-sm" onclick="addDraftBoard()">+ Thêm bàn</button>
+                  <button class="btn-primary btn-sm" onclick="saveEditRound()">Lưu cặp đấu</button>
+                  <button class="btn-sm" onclick="cancelEditRound()">Hủy</button>
+                </span>
+              </h2>
+              <p class="muted" style="margin:0 0 10px;">Chọn kỳ thủ mới để thay đổi cặp gặp (nếu chọn kỳ thủ đang ở bàn khác, hệ thống tự động hoán đổi 2 người).</p>
+              <div class="table-wrap"><table>
+                <thead><tr><th>Bàn</th><th><span class="piece-wrap">${PIECE_WHITE_SVG}<span>Đi tiên (Trắng)</span></span></th><th><span class="piece-wrap">${PIECE_BLACK_SVG}<span>Đi hậu (Đen / Bye)</span></span></th><th>Thao tác</th></tr></thead>
+                <tbody>${state.editRound.pairings.map((p, idx) => `<tr>
+                  <td class="num"><strong>${idx + 1}</strong></td>
+                  <td><select onchange="updateDraftPlayer(${idx}, 'white', this.value)">${opts(p.white, false)}</select></td>
+                  <td><select onchange="updateDraftPlayer(${idx}, 'black', this.value)">${opts(p.black, true)}</select></td>
+                  <td class="num"><div class="row-actions" style="justify-content:center;">
+                    <button class="btn-sm" onclick="swapDraftColors(${idx})" title="Đổi Trắng/Đen">⇄</button>
+                    <button class="btn-danger btn-sm" onclick="removeDraftBoard(${idx})" title="Xóa bàn">✕</button>
+                  </div></td>
+                </tr>`).join("")}</tbody>
+              </table></div>
+            </section>`;
+          }
+          const games = r.pairings.filter((p) => p.black !== null);
+          const done = games.filter((p) => p.result).length;
+          const matchByStart = new Map((r.teamMatches || []).map((m) => [m.boardStart, m]));
+          const rPts = ptsBefore.get(r.number);
+          const rowsHtml = r.pairings.map((p) => {
+            const tm = matchByStart.get(p.board);
+            const banner = tm ? `<tr class="team-banner"><td colspan="11">TRẬN ${tm.match}: ${esc(tm.homeTeam)} ${tm.awayTeam ? `vs ${esc(tm.awayTeam)}` : "(Nghỉ / Bye)"}</td></tr>` : "";
+            const wp = byId.get(p.white), bp = p.black === null ? null : byId.get(p.black);
+            return `${banner}<tr>
+              <td class="num"><strong>${p.board}</strong></td>
+              <td class="num">${p.white}</td>
+              <td><span class="piece-wrap">${PIECE_WHITE_SVG}<strong>${esc(wp?.name || `#${p.white}`)}</strong></span></td>
+              <td>${esc(wp?.club || "")}</td>
+              <td class="num">${fmtHalf(rPts?.get(p.white) ?? 0)}</td>
+              <td class="num">${p.black === null ? '<span class="badge">Bye</span>' : `
+                <div class="result-group no-print">${RESULT_OPTIONS.map((o) => `
+                  <button class="res-btn ${p.result === o.value ? "selected" : ""}" onclick="setPairingResult(${r.number}, ${p.board}, '${o.value}')">${o.label}</button>
+                `).join("")}</div>
+              `}</td>
+              <td class="num">${p.black === null ? "" : fmtHalf(rPts?.get(p.black) ?? 0)}</td>
+              <td>${p.black === null ? '<span class="badge">Nghỉ (Bye)</span>' : `<span class="piece-wrap">${PIECE_BLACK_SVG}<strong>${esc(bp?.name || `#${p.black}`)}</strong></span>`}</td>
+              <td>${esc(bp?.club || "")}</td>
+              <td class="num">${p.black ?? ""}</td>
+              <td class="num no-print">${p.black !== null ? `<button class="btn-sm" onclick="swapColors(${r.number}, ${p.board})" title="Đổi Trắng/Đen">⇄</button>` : ""}</td>
+            </tr>`;
+          }).join("");
+
+          return `<section class="card">
+            <h2>
+              <span>Bốc thăm / Kết quả · Vòng ${r.number} <span class="badge ${done === games.length ? "" : "badge-warn"}">${done}/${games.length} ván</span></span>
+              <span class="row-actions no-print">
+                <button class="btn-sm" onclick="startEditRound(${r.number})">✎ Sửa cặp đấu bằng tay</button>
+                <button class="btn-primary btn-sm" onclick="exportPairingsExcel(${r.number})">Xuất Excel Vòng ${r.number}</button>
+              </span>
+            </h2>
+            <div class="table-wrap"><table>
+              <thead><tr><th>Bàn</th><th>Số</th><th><span class="piece-wrap">${PIECE_WHITE_SVG}<span>Đi tiên</span></span></th><th>CLB / Tỉnh</th><th>Điểm</th><th>Kết quả</th><th>Điểm</th><th><span class="piece-wrap">${PIECE_BLACK_SVG}<span>Đi hậu</span></span></th><th>CLB / Tỉnh</th><th>Số</th><th class="no-print">Màu</th></tr></thead>
+              <tbody>${rowsHtml}</tbody>
+            </table></div>
+          </section>`;
+        }).join("") : `<section class="card"><p class="muted">Chưa có vòng đấu nào.</p></section>`}
+      `;
+    }
+
+    function renderStandingsTab(t) {
+      const isSwissTeam = t.system === "swiss-team";
+      const order = t.settings?.tieBreakOrder?.length ? t.settings.tieBreakOrder : DEFAULT_TIEBREAK_ORDER;
+      const standings = computeStandings(t);
+      const tbDesc = (k) => TIEBREAKS.find((x) => x.key === k)?.desc || k;
+
+      const swissTeamSection = isSwissTeam ? (() => {
+        const tmList = computeSwissTeamStandings(t);
+        return `<section class="card">
+          <h2>
+            <span>Xếp hạng đồng đội Hệ Thụy Sĩ (sau ván ${t.rounds.length})</span>
+            <button class="btn-primary btn-sm no-print" onclick="exportSwissTeamExcel()">Xuất Excel đồng đội</button>
+          </h2>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Hạng</th><th>Đội / CLB</th><th>Trận</th><th>Thắng</th><th>Hòa</th><th>Thua</th><th>Điểm trận (MP)</th><th>Điểm ván (GP)</th><th>Đối kháng (DE)</th><th>Buchholz MP</th></tr></thead>
+            <tbody>${tmList.length ? tmList.map((tm) => `<tr>
+              <td class="num"><strong>${tm.rank}</strong></td><td><strong>${esc(tm.club)}</strong></td>
+              <td class="num">${tm.matchesPlayed}</td><td class="num">${tm.matchWins}</td><td class="num">${tm.matchDraws}</td><td class="num">${tm.matchLosses}</td>
+              <td class="num"><strong>${tm.matchPoints}</strong></td><td class="num"><strong>${fmtHalf(tm.gamePoints)}</strong></td>
+              <td class="num">${tm.directEncounterMP}</td><td class="num">${tm.buchholzMP}</td>
+            </tr>`).join("") : `<tr><td colspan="10" class="muted">Chưa có đội nào.</td></tr>`}</tbody>
+          </table></div>
+        </section>`;
+      })() : "";
+
+      const indivTeamSection = !isSwissTeam ? (() => {
+        const teams = computeTeamStandings(t, standings);
+        const mode = t.settings?.teamRankingMode || "points";
+        const tbMode = t.settings?.teamTiebreakMode || "tiebreaks";
+        return `<section class="card">
+          <h2>
+            <span>Bảng xếp hạng đồng đội (gộp điểm cá nhân theo CLB)</span>
+            <button class="btn-sm no-print" onclick="exportIndivTeamExcel()">Xuất Excel đồng đội</button>
+          </h2>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Hạng</th><th>Đội / CLB</th><th>Số kỳ thủ</th><th>Thành viên tính điểm</th><th>${mode === "rank" ? "Tổng thứ hạng" : "Tổng điểm"}</th><th>Hạng VĐV #1</th></tr></thead>
+            <tbody>${teams.length ? teams.map((tm) => `<tr>
+              <td class="num"><strong>${tm.rank}</strong></td><td><strong>${esc(tm.club)}</strong></td><td class="num">${tm.playerCount}</td>
+              <td>${tm.members.map((m) => `${esc(m.player.name)} (#${m.rank} · ${fmtHalf(m.points)}đ)`).join(", ")}</td>
+              <td class="num"><strong>${mode === "rank" ? tm.rankSum : fmtHalf(tm.points)}</strong></td>
+              <td class="num">${tm.bestIndividualRank || "—"}</td>
+            </tr>`).join("") : `<tr><td colspan="6" class="muted">Chưa có kỳ thủ nào được gán CLB / Tỉnh.</td></tr>`}</tbody>
+          </table></div>
+          <div class="legend">
+            <strong>Cách phân hạng đồng đội khi bằng điểm:</strong>
+            ${tbMode === "best-rank"
+              ? `<div>Chuẩn VN: Tổng điểm/thứ hạng chính → Tiêu chí phụ (Tổng hạng/điểm) → Hạng cá nhân cao nhất của từng VĐV trong đội (#1 → #N) → Tổng hệ số phụ (HS1 → HS2...).</div>`
+              : `<div>Theo hệ số phụ: Tổng điểm/thứ hạng chính → Tổng hệ số phụ (HS1 → HS2...) → Tiêu chí phụ → Hạng cá nhân cao nhất (#1 → #N).</div>`}
+          </div>
+        </section>`;
+      })() : "";
+
+      return `
+        ${swissTeamSection}
+        <section class="card">
+          <h2>
+            <span>Xếp hạng cá nhân ${t.rounds.length ? `sau ván ${t.rounds.length}` : ""}</span>
+            <span class="row-actions no-print">
+              <button class="btn-sm" onclick="state.tab='settings'; render();">⚙ Tùy chỉnh hệ số</button>
+              <button class="btn-primary btn-sm" onclick="exportStandingsExcel()">Xuất Excel (.xls)</button>
+            </span>
+          </h2>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Hạng</th><th>Số</th><th>Tên</th><th>CLB / Tỉnh</th><th>Điểm</th>${order.map((_, i) => `<th>HS${i + 1}</th>`).join("")}</tr></thead>
+            <tbody>${standings.length ? standings.map((r) => `<tr>
+              <td class="num"><strong>${r.rank}</strong></td>
+              <td class="num">${r.player.id}</td>
+              <td><strong>${esc(r.player.name)}</strong> ${r.player.withdrawn ? '<span class="badge badge-danger">Rút</span>' : ""}</td>
+              <td>${esc(r.player.club || "")}</td>
+              <td class="num"><strong>${fmtHalf(r.points)}</strong></td>
+              ${order.map((k) => `<td class="num">${r.tiebreaks[k] ?? 0}</td>`).join("")}
+            </tr>`).join("") : `<tr><td colspan="${5 + order.length}" class="muted">Chưa có kỳ thủ.</td></tr>`}</tbody>
+          </table></div>
+          <div class="legend">
+            <strong>Ghi chú hệ số phụ đang áp dụng:</strong>
+            ${order.map((k, i) => `<div>Hệ số phụ ${i + 1} (HS${i + 1}): ${esc(tbDesc(k))}</div>`).join("")}
+          </div>
+        </section>
+        ${indivTeamSection}
+      `;
+    }
+
+    function renderSlipsTab(t) {
+      const byId = new Map(t.players.map((p) => [p.id, p]));
+      const round = state.selectedRound > 0 ? t.rounds.find((r) => r.number === state.selectedRound) : t.rounds[t.rounds.length - 1];
+      return `<section class="card">
+        <h2>
+          <span>Phiếu ghi kết quả ${round ? `· Vòng ${round.number}` : ""}</span>
+          <span class="row-actions no-print">
+            ${t.rounds.map((r) => `<button class="btn-sm ${round && round.number === r.number ? "btn-primary" : ""}" onclick="state.selectedRound=${r.number}; render();">Vòng ${r.number}</button>`).join("")}
+            <button class="btn-primary btn-sm" onclick="window.print()">In phiếu</button>
+          </span>
+        </h2>
+        ${round ? `<div class="slip-grid">${round.pairings.filter((p) => p.black !== null).map((p) => `
+          <article class="slip">
+            <strong>${esc(t.name)} · Vòng ${round.number} · Bàn ${p.board}</strong>
+            <div class="piece-wrap">${PIECE_WHITE_SVG}<span>Đi tiên: <strong>${p.white}. ${esc(byId.get(p.white)?.name || "?")}</strong></span></div>
+            <div class="piece-wrap">${PIECE_BLACK_SVG}<span>Đi hậu: <strong>${p.black}. ${esc(byId.get(p.black)?.name || "?")}</strong></span></div>
+            <div>Kết quả: ${p.result ? `<strong>${esc(resultLabel(p.result))}</strong>` : "☐ 1-0   ☐ ½-½   ☐ 0-1"}</div>
+            <div class="muted">Chữ ký Đi tiên: _________ · Đi hậu: _________</div>
+          </article>
+        `).join("")}</div>` : `<p class="muted">Chưa có vòng đấu.</p>`}
+      </section>`;
+    }
+
+    function renderSettingsTab(t) {
+      const s = t.settings || {};
+      if (!state.tbDraft) initTbDraft(t);
+      const tbLabel = (k) => TIEBREAKS.find((x) => x.key === k)?.label || k;
+      return `<section class="card">
+        <h2>Thông số giải đấu & Tùy chỉnh hệ số phụ</h2>
+        <form class="grid" onsubmit="event.preventDefault(); saveSettings(this);">
+          <div class="grid grid-3">
+            <label class="field" style="grid-column: span 2;">Tên giải<input name="name" required value="${esc(t.name)}"></label>
+            <label class="field">Số vòng<input name="totalRounds" type="number" min="${Math.max(1, t.rounds.length)}" max="30" value="${t.totalRounds}"></label>
+            <label class="field">Hệ điểm<select name="pointSystem">${Object.entries(POINT_SYSTEMS).map(([k, v]) => `<option value="${k}" ${(s.pointSystem || "standard") === k ? "selected" : ""}>${esc(v.label)}</option>`).join("")}</select></label>
+            <label class="field">Điểm thắng do đối thủ vắng<input name="forfeitWinPoints" type="number" step="0.5" min="0" max="2.5" value="${s.forfeitWinPoints ?? 0.5}"></label>
+            <label class="field">Màu khởi đầu #1<select name="colorAssignment"><option value="white" ${(s.colorAssignment || "white") === "white" ? "selected" : ""}>Trắng</option><option value="black" ${s.colorAssignment === "black" ? "selected" : ""}>Đen</option></select></label>
+            <label class="field">Xếp hạng đồng đội (giải cá nhân)<select name="teamRankingMode"><option value="points" ${(s.teamRankingMode || "points") === "points" ? "selected" : ""}>Tổng điểm N kỳ thủ</option><option value="rank" ${s.teamRankingMode === "rank" ? "selected" : ""}>Tổng thứ hạng N kỳ thủ</option></select></label>
+            <label class="field">Phân hạng đồng đội khi bằng điểm<select name="teamTiebreakMode"><option value="tiebreaks" ${(s.teamTiebreakMode || "tiebreaks") === "tiebreaks" ? "selected" : ""}>Tổng hệ số phụ (HS1 → HS2...) → Hạng VĐV #1</option><option value="best-rank" ${s.teamTiebreakMode === "best-rank" ? "selected" : ""}>Chuẩn VN: Hạng cá nhân cao nhất (#1 → #N) → HS</option></select></label>
+            <label class="field">${t.system === "swiss-team" ? "Số bàn mỗi trận đồng đội" : "Số kỳ thủ tính đội"}<input name="teamPlayerCount" type="number" min="1" max="20" value="${s.teamPlayerCount || 4}"></label>
+            <label class="field" style="grid-column: span 2;">Tổng trọng tài của giải<input name="chiefArbiter" placeholder="VD: Nguyễn Văn B" value="${esc(s.chiefArbiter || "")}"></label>
+          </div>
+          <div class="row-actions" style="gap:16px;">
+            <label class="checkbox-inline"><input type="checkbox" name="avoidSameClub" ${s.avoidSameClub ? "checked" : ""}> Tránh gặp cùng CLB (Swiss cá nhân)</label>
+            <label class="checkbox-inline"><input type="checkbox" name="avoidSameRegion" ${s.avoidSameRegion ? "checked" : ""}> Tránh gặp cùng miền (Swiss cá nhân)</label>
+          </div>
+          <div>
+            <h3 style="margin-top:6px;">Thứ tự hệ số phụ bảng xếp hạng (HS1 → HS2 → HS3...)</h3>
+            <p class="muted" style="margin:0 0 6px;">Tick chọn hệ số muốn dùng và bấm ▲ / ▼ để đổi thứ tự (áp dụng cho cả bảng xếp hạng và file Excel xuất ra).</p>
+            <div class="tb-list">${state.tbDraft.map((item, idx) => `
+              <div class="tb-item">
+                <label class="checkbox-inline">
+                  <input type="checkbox" ${item.enabled ? "checked" : ""} onchange="toggleTb(${idx}, this.checked)">
+                  <span>${item.enabled ? `<strong>HS${state.tbDraft.slice(0, idx + 1).filter((x) => x.enabled).length}</strong> · ` : ""}${esc(tbLabel(item.key))}</span>
+                </label>
+                <div class="row-actions">
+                  <button type="button" class="btn-sm" ${idx === 0 ? "disabled" : ""} onclick="moveTb(${idx}, -1)">▲</button>
+                  <button type="button" class="btn-sm" ${idx === state.tbDraft.length - 1 ? "disabled" : ""} onclick="moveTb(${idx}, 1)">▼</button>
+                </div>
+              </div>
+            `).join("")}</div>
+          </div>
+          <div class="row-actions" style="justify-content:space-between;margin-top:8px;">
+            <button type="submit" class="btn-primary">Lưu thông số & hệ số</button>
+            <button type="button" class="btn-danger" onclick="deleteTournament(${t.id})">Xóa giải này</button>
+          </div>
+        </form>
+      </section>`;
+    }
+
+    function renderTournament(t) {
+      const totalGames = t.rounds.reduce((n, r) => n + r.pairings.filter((p) => p.black !== null).length, 0);
+      const doneGames = t.rounds.reduce((n, r) => n + r.pairings.filter((p) => p.black !== null && p.result).length, 0);
+      const pct = totalGames ? Math.round((doneGames / totalGames) * 100) : 0;
+      const tabs = [
+        ["players", `Kỳ thủ (${t.players.length})`],
+        ["rounds", `Bốc thăm & Kết quả (${t.rounds.length}/${t.totalRounds})`],
+        ["standings", "Bảng xếp hạng"],
+        ["slips", "In phiếu đấu"],
+        ["settings", "Thông số & Hệ số"],
+      ];
+      let body = "";
+      if (state.tab === "players") body = renderPlayersTab(t);
+      else if (state.tab === "rounds") body = renderRoundsTab(t);
+      else if (state.tab === "standings") body = renderStandingsTab(t);
+      else if (state.tab === "slips") body = renderSlipsTab(t);
+      else if (state.tab === "settings") body = renderSettingsTab(t);
+
+      return `
+        <div style="margin-bottom:12px;">
+          <h2 style="margin:0 0 4px;font-size:22px;">${esc(t.name)}</h2>
+          <div class="muted">${esc(systemLabel(t))} · ${esc(POINT_SYSTEMS[t.settings?.pointSystem || "standard"].label)}${t.settings?.chiefArbiter ? ` · <strong>Tổng trọng tài: ${esc(t.settings.chiefArbiter)}</strong>` : ""}</div>
+        </div>
+        <div class="stat-row no-print">
+          <div class="stat"><strong>${t.players.filter((p) => !p.withdrawn).length}/${t.players.length}</strong><span>Kỳ thủ đang thi đấu</span></div>
+          <div class="stat"><strong>${t.rounds.length}/${t.totalRounds}</strong><span>Vòng đã bốc thăm</span></div>
+          <div class="stat"><strong>${doneGames}/${totalGames}</strong><span>Ván có kết quả (${pct}%)</span></div>
+        </div>
+        <nav class="tabs no-print">
+          ${tabs.map(([id, label]) => `<button class="tab-btn ${state.tab === id ? "active" : ""}" onclick="state.tab='${id}'; render();">${label}</button>`).join("")}
+        </nav>
+        ${body}
+        ${t.settings?.chiefArbiter ? `<div class="print-sign"><div class="print-sign-box"><div class="print-sign-title">Tổng trọng tài</div><div class="print-sign-name">${esc(t.settings.chiefArbiter)}</div></div></div>` : ""}
+      `;
+    }
+
+    function render() {
+      renderFlash();
+      renderTopbar();
+      const t = activeTournament();
+      document.getElementById("app").innerHTML = t ? renderTournament(t) : renderHome();
+    }
+
+    loadState();
+    render();
+    checkForUpdates(false);
+  </script>
+</body>
+</html>
